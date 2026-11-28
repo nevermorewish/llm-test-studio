@@ -40,3 +40,14 @@ semantics are documented in [`kimi-k3/json-partial-coverage.md`](kimi-k3/json-pa
 
 Other KVV compatibility cases are project-authored synthetic cases derived
 from documented behavior or KVV scenario ideas, rather than copied fixtures.
+
+## DataBao admission material (`kimi-databao`)
+
+The 32 Cases under `data/cases/kimi-databao/` implement the Kimi K3.1 Pro V6
+five-pipeline admission matrix across `openai-chat`, `anthropic-messages`, and
+`openai-responses`. Prompts, schemas, and multi-protocol boundary checks are
+authored or deterministically reconstructed for LLM Test Studio without vendor
+credentials, account identifiers, or personal data; `D20-k31-video-understanding`
+reuses the project's Apache-2.0 synthetic MP4 fixture from
+`openai-chat/K31-F023-video-url-object/case.json`. Coverage and adaptation
+notes are documented in [`kimi-databao/coverage-matrix.md`](kimi-databao/coverage-matrix.md).

@@ -1,0 +1,151 @@
+{
+  "schema_version": 3,
+  "id": "93f3c8d3-f1f6-520e-834d-b6d308a348e8",
+  "key": "databao.k31.regression_budget",
+  "name": "数据宝 · K3.1 专项 · 极小输出预算截断边界 (kimi_k3_regression_budget)",
+  "description": "目的：对长篇输出提示依次设置 max_tokens=5、32、1，验证均返回 HTTP 200、finish_reason=\"length\" 且 completion_tokens 严格受预算约束，防止小预算触发服务端异常或越界输出。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_regression_budget，核验日期 2026-11-26。T1。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "详细介绍太阳系的八大行星，至少写500字。"
+            }
+          ],
+          "max_tokens": 5,
+          "stream": false
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "budget_32",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "详细介绍太阳系的八大行星，至少写500字。"
+                  }
+                ],
+                "max_tokens": 32,
+                "stream": false
+              }
+            }
+          },
+          {
+            "id": "budget_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "详细介绍太阳系的八大行星，至少写500字。"
+                  }
+                ],
+                "max_tokens": 1,
+                "stream": false
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "budget_step_0",
+          "all": [
+            {
+              "id": "b0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "b0_length_reason",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "length"
+            },
+            {
+              "id": "b0_cap",
+              "source": "requests",
+              "pointer": "/0/response/usage/completion_tokens",
+              "operator": "lte",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "id": "budget_step_1",
+          "all": [
+            {
+              "id": "b1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "b1_length_reason",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "length"
+            },
+            {
+              "id": "b1_cap",
+              "source": "requests",
+              "pointer": "/1/response/usage/completion_tokens",
+              "operator": "lte",
+              "value": 32
+            }
+          ]
+        },
+        {
+          "id": "budget_step_2",
+          "all": [
+            {
+              "id": "b2_200",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "b2_length_reason",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "length"
+            },
+            {
+              "id": "b2_cap",
+              "source": "requests",
+              "pointer": "/2/response/usage/completion_tokens",
+              "operator": "lte",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

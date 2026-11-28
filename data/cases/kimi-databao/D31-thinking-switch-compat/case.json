@@ -1,0 +1,551 @@
+{
+  "schema_version": 3,
+  "id": "85a92829-d0ad-5b12-acab-96e4ff51f0d9",
+  "key": "databao.thinking.switch_compat",
+  "name": "数据宝 · 多协议 · 思考开关兼容验证（缺省 / 显式开启 / 显式关闭）",
+  "description": "目的：在 Chat / Messages / Responses 三种协议下分别验证思考缺省、显式开启与显式关闭三态切换：开启态必须返回思考块或 reasoning_content 且思考 Token > 0，关闭态必须正常输出答案 391 且不输出思考块、思考 Token 为 0 或省略。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议思考参数测试》，核验日期 2026-11-26。T2。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算 17×23，只输出最终结果数字。"
+            }
+          ],
+          "max_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "chat_thinking_enabled",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "enabled"
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "chat_thinking_disabled",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "disabled"
+                },
+                "max_tokens": 4096
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "chat_on_0",
+          "all": [
+            {
+              "id": "co0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "co0_391",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "391"
+            },
+            {
+              "id": "co0_rc",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "co0_rt",
+              "source": "requests",
+              "pointer": "/0/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "chat_on_1",
+          "all": [
+            {
+              "id": "co1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "co1_391",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "391"
+            },
+            {
+              "id": "co1_rc",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "co1_rt",
+              "source": "requests",
+              "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "cd2_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "cd2_391",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "391"
+        },
+        {
+          "id": "cd2_no_rc",
+          "any": [
+            {
+              "id": "cd2_rc_absent",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/reasoning_content",
+              "operator": "not_exists"
+            },
+            {
+              "id": "cd2_rc_null",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/reasoning_content",
+              "operator": "type",
+              "value": "null"
+            },
+            {
+              "id": "cd2_rc_empty",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/reasoning_content",
+              "operator": "equals",
+              "value": ""
+            }
+          ]
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算 17×23，只输出最终结果数字。"
+            }
+          ],
+          "max_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "msg_thinking_enabled",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "enabled",
+                  "budget_tokens": 1024
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "msg_thinking_disabled",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "disabled"
+                },
+                "max_tokens": 4096
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "msg_on_0",
+          "all": [
+            {
+              "id": "mo0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "mo0_has_thinking",
+              "source": "requests",
+              "pointer": "/0/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "mo0_t_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "thinking"
+                },
+                {
+                  "id": "mo0_t_body",
+                  "source": "item",
+                  "pointer": "/thinking",
+                  "operator": "non_empty"
+                }
+              ]
+            },
+            {
+              "id": "mo0_has_391",
+              "source": "requests",
+              "pointer": "/0/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "mo0_txt_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "text"
+                },
+                {
+                  "id": "mo0_txt_391",
+                  "source": "item",
+                  "pointer": "/text",
+                  "operator": "contains",
+                  "value": "391"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "msg_on_1",
+          "all": [
+            {
+              "id": "mo1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "mo1_has_thinking",
+              "source": "requests",
+              "pointer": "/1/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "mo1_t_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "thinking"
+                },
+                {
+                  "id": "mo1_t_body",
+                  "source": "item",
+                  "pointer": "/thinking",
+                  "operator": "non_empty"
+                }
+              ]
+            },
+            {
+              "id": "mo1_has_391",
+              "source": "requests",
+              "pointer": "/1/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "mo1_txt_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "text"
+                },
+                {
+                  "id": "mo1_txt_391",
+                  "source": "item",
+                  "pointer": "/text",
+                  "operator": "contains",
+                  "value": "391"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "md2_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "md2_391",
+          "source": "text",
+          "pointer": "",
+          "operator": "contains",
+          "value": "391"
+        },
+        {
+          "id": "md2_no_thinking_block",
+          "source": "requests",
+          "pointer": "/2/response/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "md2_not_thinking",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "thinking"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "计算 17×23，只输出最终结果数字。",
+          "max_output_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "resp_effort_low",
+            "request": {
+              "body": {
+                "input": "计算 17×23，只输出最终结果数字。",
+                "reasoning": {
+                  "effort": "low"
+                },
+                "max_output_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "resp_effort_high",
+            "request": {
+              "body": {
+                "input": "计算 17×23，只输出最终结果数字。",
+                "reasoning": {
+                  "effort": "high"
+                },
+                "max_output_tokens": 4096
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "resp_on_0",
+          "all": [
+            {
+              "id": "ro0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "ro0_rt",
+              "source": "requests",
+              "pointer": "/0/metrics/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            },
+            {
+              "id": "ro0_has_391",
+              "source": "requests",
+              "pointer": "/0/response/output",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "ro0_m_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "message"
+                },
+                {
+                  "id": "ro0_m_391",
+                  "source": "item",
+                  "pointer": "/content/0/text",
+                  "operator": "contains",
+                  "value": "391"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resp_on_1",
+          "all": [
+            {
+              "id": "ro1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "ro1_rt",
+              "source": "requests",
+              "pointer": "/1/metrics/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            },
+            {
+              "id": "ro1_has_391",
+              "source": "requests",
+              "pointer": "/1/response/output",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "ro1_m_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "message"
+                },
+                {
+                  "id": "ro1_m_391",
+                  "source": "item",
+                  "pointer": "/content/0/text",
+                  "operator": "contains",
+                  "value": "391"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resp_on_2",
+          "all": [
+            {
+              "id": "ro2_200",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "ro2_rt",
+              "source": "requests",
+              "pointer": "/2/metrics/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            },
+            {
+              "id": "ro2_has_391",
+              "source": "requests",
+              "pointer": "/2/response/output",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "ro2_m_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "message"
+                },
+                {
+                  "id": "ro2_m_391",
+                  "source": "item",
+                  "pointer": "/content/0/text",
+                  "operator": "contains",
+                  "value": "391"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

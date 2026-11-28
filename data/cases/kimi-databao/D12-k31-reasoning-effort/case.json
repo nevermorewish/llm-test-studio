@@ -1,0 +1,354 @@
+{
+  "schema_version": 3,
+  "id": "35525da8-c31c-5311-a148-70706c5180e2",
+  "key": "databao.k31.reasoning_effort",
+  "name": "数据宝 · K3.1 专项 · reasoning_effort 多档位与非法值校验",
+  "description": "目的：围绕中国剩余定理算术题（答案 423）依次测试 reasoning_effort 在 low（非流式/流式）、medium、high、max、缺省默认下的推理链与 reasoning_tokens 计量，并验证非法档位值返回 HTTP 400。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_reasoning_effort，核验日期 2026-11-26。T2。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+            }
+          ],
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low",
+          "stream": false
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "effort_low_stream",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream": true,
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          },
+          {
+            "id": "effort_medium",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "medium",
+                "stream": false
+              }
+            }
+          },
+          {
+            "id": "effort_high",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "high",
+                "stream": false
+              }
+            }
+          },
+          {
+            "id": "effort_max",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "max",
+                "stream": false
+              }
+            }
+          },
+          {
+            "id": "effort_omitted_default",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "stream": false
+              }
+            }
+          },
+          {
+            "id": "effort_invalid_rejected",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "求最小正整数：除7余3，除11余5，除13余7。只输出最终数字。"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "invalid_effort_level",
+                "stream": false
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "valid_effort_0",
+          "all": [
+            {
+              "id": "e0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e0_ans",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e0_reasoning_text",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e0_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/0/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "valid_effort_1",
+          "all": [
+            {
+              "id": "e1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e1_ans",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e1_reasoning_text",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e1_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "valid_effort_2",
+          "all": [
+            {
+              "id": "e2_200",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e2_ans",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e2_reasoning_text",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e2_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/2/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "valid_effort_3",
+          "all": [
+            {
+              "id": "e3_200",
+              "source": "requests",
+              "pointer": "/3/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e3_ans",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e3_reasoning_text",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e3_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/3/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "valid_effort_4",
+          "all": [
+            {
+              "id": "e4_200",
+              "source": "requests",
+              "pointer": "/4/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e4_ans",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e4_reasoning_text",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e4_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/4/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "valid_effort_5",
+          "all": [
+            {
+              "id": "e5_200",
+              "source": "requests",
+              "pointer": "/5/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "e5_ans",
+              "source": "requests",
+              "pointer": "/5/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "423"
+            },
+            {
+              "id": "e5_reasoning_text",
+              "source": "requests",
+              "pointer": "/5/response/choices/0/message/reasoning_content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "e5_reasoning_tokens",
+              "source": "requests",
+              "pointer": "/5/response/usage/completion_tokens_details/reasoning_tokens",
+              "operator": "gt",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "e1_stream_done",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "e6_invalid_400",
+          "source": "requests",
+          "pointer": "/6/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "e6_invalid_msg",
+          "source": "requests",
+          "pointer": "/6/response/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

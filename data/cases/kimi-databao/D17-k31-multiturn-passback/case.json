@@ -1,0 +1,109 @@
+{
+  "schema_version": 3,
+  "id": "f6a11e69-d637-5cf5-9c71-90ab868df4df",
+  "key": "databao.k31.multiturn_passback",
+  "name": "数据宝 · K3.1 专项 · 多轮 reasoning_content 原样回传 (kimi_k3_multiturn_passback)",
+  "description": "目的：首轮求解两位数谜题（63），次轮将首轮 assistant 的 content 与 reasoning_content 原样回传并追问十位个位交换后的新数字（36），验证多轮思考回传契约与上下文衔接正确。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_multiturn_passback，核验日期 2026-11-26。T1。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "我有一个两位数，十位比个位大 3，十位与个位之和是 9。这个数字是多少？"
+            }
+          ],
+          "max_completion_tokens": 8192,
+          "stream": false,
+          "reasoning_effort": "low"
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "swap_digits",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "我有一个两位数，十位比个位大 3，十位与个位之和是 9。这个数字是多少？"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/content"
+                    },
+                    "reasoning_content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/reasoning_content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "如果把它的十位和个位交换，得到的新数字是多少？"
+                  }
+                ],
+                "max_completion_tokens": 8192,
+                "stream": false,
+                "reasoning_effort": "low"
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_63",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "63"
+        },
+        {
+          "id": "step0_reasoning",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/reasoning_content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step1_36",
+          "source": "text",
+          "pointer": "",
+          "operator": "contains",
+          "value": "36"
+        }
+      ]
+    }
+  }
+}

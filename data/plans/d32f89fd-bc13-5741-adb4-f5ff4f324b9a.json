@@ -1,0 +1,55 @@
+{
+  "file_schema_version": 2,
+  "schema_version": 1,
+  "id": "d32f89fd-bc13-5741-adb4-f5ff4f324b9a",
+  "revision": 1,
+  "created_at": "2026-11-28T00:00:00Z",
+  "updated_at": "2026-11-28T00:00:00Z",
+  "name": "数据宝 · Kimi K3.1 Pro 协议与思考测试计划 (Responses)",
+  "protocol": "openai-responses",
+  "seed": 894,
+  "entries": [
+    {
+      "entry_id": "5b8b72cd-d652-5a34-bc0d-9d620748fa87",
+      "name": "协议兼容与缓存测试 (Responses)",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "5f95fe3a-5988-5ba8-aee9-24495dd1affd",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 1200000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    },
+    {
+      "entry_id": "e5b4c360-3687-588f-88f2-0d07b5cbd5db",
+      "name": "协议思考参数测试 (Responses)",
+      "on_failure": "continue",
+      "target_kind": "suite",
+      "target_id": "7e9096f6-b7a3-5a03-9cd8-411bbbaddc67",
+      "parameters": {},
+      "load": {
+        "mode": "single",
+        "concurrency": 1,
+        "request_count": 1,
+        "rate_per_second": 0,
+        "duration_ms": 0,
+        "request_timeout_ms": 1200000
+      },
+      "sla": {
+        "thresholds": {}
+      },
+      "warmup_count": 0,
+      "settings": {}
+    }
+  ]
+}

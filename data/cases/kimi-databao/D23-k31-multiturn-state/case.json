@@ -1,0 +1,135 @@
+{
+  "schema_version": 3,
+  "id": "1743984d-c753-5bfd-8635-948400344e9e",
+  "key": "databao.k31.multiturn_state",
+  "name": "数据宝 · K3.1 专项 · 多轮订单状态更新与 JSON 输出 (kimi_k3_multiturn_state)",
+  "description": "目的：首轮写入订单编号 A-102 与原金额 100 元，次轮回传历史并将金额更新为 108 元且启用 json_object，验证输出 JSON 准确保留 order_id=\"A-102\" 且 amount 更新为 108（不混入原金额 100）。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_multiturn_state，核验日期 2026-11-26。T1。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "记住：订单编号A-102，原金额100元。只回复OK。"
+            }
+          ],
+          "stream": false,
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low"
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "update_amount_json",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "记住：订单编号A-102，原金额100元。只回复OK。"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/content"
+                    },
+                    "reasoning_content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/reasoning_content"
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "金额改为108元。请仅输出JSON：order_id和amount，不要原金额。"
+                  }
+                ],
+                "response_format": {
+                  "type": "json_object"
+                },
+                "stream": false,
+                "reasoning_effort": "low",
+                "max_completion_tokens": 8192
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "json_valid",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_valid"
+        },
+        {
+          "id": "order_id",
+          "source": "text",
+          "pointer": "/order_id",
+          "operator": "equals",
+          "value": "A-102",
+          "transform": "json"
+        },
+        {
+          "id": "amount_108",
+          "any": [
+            {
+              "id": "amount_num",
+              "source": "text",
+              "pointer": "/amount",
+              "operator": "equals",
+              "value": 108,
+              "transform": "json"
+            },
+            {
+              "id": "amount_str",
+              "source": "text",
+              "pointer": "/amount",
+              "operator": "equals",
+              "value": "108",
+              "transform": "json"
+            },
+            {
+              "id": "amount_cny",
+              "source": "text",
+              "pointer": "/amount",
+              "operator": "equals",
+              "value": "108元",
+              "transform": "json"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

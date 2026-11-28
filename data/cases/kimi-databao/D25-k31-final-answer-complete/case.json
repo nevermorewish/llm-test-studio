@@ -1,0 +1,310 @@
+{
+  "schema_version": 3,
+  "id": "cd0eb814-a9da-5336-98e8-94fc825f73dc",
+  "key": "databao.k31.final_answer_complete",
+  "name": "数据宝 · K3.1 专项 · 最终回答非空完整性 6 次采样 (kimi_k3_final_answer_complete)",
+  "description": "目的：连续执行 3 次非流式与 3 次流式算术请求（23×47=1081），验证每次均正常输出包含 1081 的最终正文且 finish_reason=\"stop\"，防止流式或思考切换时丢失最终答案。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_final_answer_complete，核验日期 2026-11-26。T1。",
+  "dimension": "streaming",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算23乘47，只输出结果数字。"
+            }
+          ],
+          "stream": false,
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low"
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "sync_rep_2",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘47，只输出结果数字。"
+                  }
+                ],
+                "stream": false,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low"
+              }
+            }
+          },
+          {
+            "id": "sync_rep_3",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘47，只输出结果数字。"
+                  }
+                ],
+                "stream": false,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low"
+              }
+            }
+          },
+          {
+            "id": "stream_rep_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘47，只输出结果数字。"
+                  }
+                ],
+                "stream": true,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          },
+          {
+            "id": "stream_rep_2",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘47，只输出结果数字。"
+                  }
+                ],
+                "stream": true,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          },
+          {
+            "id": "stream_rep_3",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘47，只输出结果数字。"
+                  }
+                ],
+                "stream": true,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ans_step_0",
+          "all": [
+            {
+              "id": "a0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a0_stop",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a0_1081",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "ans_step_1",
+          "all": [
+            {
+              "id": "a1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a1_stop",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a1_1081",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "ans_step_2",
+          "all": [
+            {
+              "id": "a2_200",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a2_stop",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a2_1081",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "ans_step_3",
+          "all": [
+            {
+              "id": "a3_200",
+              "source": "requests",
+              "pointer": "/3/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a3_stop",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a3_1081",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "ans_step_4",
+          "all": [
+            {
+              "id": "a4_200",
+              "source": "requests",
+              "pointer": "/4/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a4_stop",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a4_1081",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "ans_step_5",
+          "all": [
+            {
+              "id": "a5_200",
+              "source": "requests",
+              "pointer": "/5/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "a5_stop",
+              "source": "requests",
+              "pointer": "/5/response/choices/0/finish_reason",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "a5_1081",
+              "source": "requests",
+              "pointer": "/5/response/choices/0/message/content",
+              "operator": "contains",
+              "value": "1081"
+            }
+          ]
+        },
+        {
+          "id": "a3_stream",
+          "source": "requests",
+          "pointer": "/3/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "a4_stream",
+          "source": "requests",
+          "pointer": "/4/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "a5_stream",
+          "source": "requests",
+          "pointer": "/5/stream_completed",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    }
+  }
+}

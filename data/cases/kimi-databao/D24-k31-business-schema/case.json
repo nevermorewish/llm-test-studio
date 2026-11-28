@@ -1,0 +1,247 @@
+{
+  "schema_version": 3,
+  "id": "ede49c99-a4a6-5a0c-87cd-a05f00c0ddf9",
+  "key": "databao.k31.business_schema",
+  "name": "数据宝 · K3.1 专项 · 业务订单可空字段与转义字符 Schema (kimi_k3_business_schema)",
+  "description": "目的：分别在非流式与流式模式下验证 strict json_schema 对浮点数 108.5、布尔值 false、显式可空字段 phone=null 及含英文双引号转义备注的精确提取。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_business_schema，核验日期 2026-11-26。T1。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "提取订单JSON：单号A-102，金额108.5，尚未付款，未提供电话，备注是：客户说\"周五送达\"。未提供的电话必须为null，不能编造。"
+            }
+          ],
+          "stream": false,
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low",
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "order",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "paid": {
+                    "type": "boolean"
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount",
+                  "paid",
+                  "phone",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "business_schema_stream",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "提取订单JSON：单号A-102，金额108.5，尚未付款，未提供电话，备注是：客户说\"周五送达\"。未提供的电话必须为null，不能编造。"
+                  }
+                ],
+                "stream": true,
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "response_format": {
+                  "type": "json_schema",
+                  "json_schema": {
+                    "name": "order",
+                    "strict": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "order_id": {
+                          "type": "string"
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "paid": {
+                          "type": "boolean"
+                        },
+                        "phone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "order_id",
+                        "amount",
+                        "paid",
+                        "phone",
+                        "note"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_json",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "json_valid"
+        },
+        {
+          "id": "step0_order_id",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "\"order_id\"\\s*:\\s*\"A-102\""
+        },
+        {
+          "id": "step0_amount",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "\"amount\"\\s*:\\s*108\\.5"
+        },
+        {
+          "id": "step0_paid_false",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "\"paid\"\\s*:\\s*false"
+        },
+        {
+          "id": "step0_phone_null",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "\"phone\"\\s*:\\s*null"
+        },
+        {
+          "id": "step0_note",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "周五送达"
+        },
+        {
+          "id": "step1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step1_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "step1_json",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_valid"
+        },
+        {
+          "id": "step1_order_id",
+          "source": "text",
+          "pointer": "/order_id",
+          "operator": "equals",
+          "value": "A-102",
+          "transform": "json"
+        },
+        {
+          "id": "step1_amount",
+          "source": "text",
+          "pointer": "/amount",
+          "operator": "equals",
+          "value": 108.5,
+          "transform": "json"
+        },
+        {
+          "id": "step1_paid",
+          "source": "text",
+          "pointer": "/paid",
+          "operator": "equals",
+          "value": false,
+          "transform": "json"
+        },
+        {
+          "id": "step1_phone_null",
+          "source": "text",
+          "pointer": "/phone",
+          "operator": "type",
+          "value": "null",
+          "transform": "json"
+        },
+        {
+          "id": "step1_note",
+          "source": "text",
+          "pointer": "/note",
+          "operator": "contains",
+          "value": "周五送达",
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

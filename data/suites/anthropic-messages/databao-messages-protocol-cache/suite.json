@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "key": "databao.messages.protocol-cache",
+  "name": "数据宝测试套件 · Messages 协议兼容与缓存测试",
+  "protocol": "anthropic-messages",
+  "description": "对应数据宝准入流水线 4《协议兼容与缓存测试》中的 Anthropic Messages 部分（6 个用例：思考用量完整性、工具调用闭环八项矩阵、5m/1h 缓存 TTL 写入与流式回读、共享前缀缓存命中）。",
+  "cases": [
+    {
+      "case_id": "71841b16-b022-5a88-9d20-d7912a3f9f17"
+    },
+    {
+      "case_id": "53d51910-3ffe-52b8-9eaa-9704aaf1277a"
+    },
+    {
+      "case_id": "8820e9bd-a8a4-551a-a08f-40af7a546cad"
+    },
+    {
+      "case_id": "a467cbdb-38b7-5a6c-9dfa-0cbeafe3ec30"
+    },
+    {
+      "case_id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7"
+    },
+    {
+      "case_id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a"
+    }
+  ],
+  "inputs": []
+}

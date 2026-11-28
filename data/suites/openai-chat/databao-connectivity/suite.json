@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "databao.connectivity",
+  "name": "数据宝测试套件 · 基础请求连通性",
+  "protocol": "openai-chat",
+  "description": "对应数据宝准入流水线 1《基础请求连通性》（2 个用例：流式与非流式 single_request）。运行时绑定 kimi-k3.1-pro 或 kimi-k3。",
+  "cases": [
+    {
+      "case_id": "a1a97acd-f97a-5d48-95fd-e5e7212089e4"
+    },
+    {
+      "case_id": "d3ff963a-5060-5d89-a9fb-c6f8a71035c2"
+    }
+  ],
+  "inputs": []
+}

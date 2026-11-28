@@ -1,0 +1,518 @@
+{
+  "schema_version": 3,
+  "id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9",
+  "key": "databao.thinking.strict_alignment",
+  "name": "数据宝 · 多协议 · 思考参数官号严格对齐矩阵",
+  "description": "目的：跨 Chat / Messages / Responses 严格校验合法思考流式输出与官号非法思考参数 HTTP 400 拒绝矩阵（含非法 thinking.type、Messages 下 budget_tokens >= max_tokens 或关闭态携带 budget_tokens、Responses 下非法 reasoning.effort 等），直接拦截代理层静默忽略非法思考参数的行为。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议思考参数测试》思考参数官号严格对齐，核验日期 2026-11-26。T2。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算 17×23，只输出最终结果数字。"
+            }
+          ],
+          "thinking": {
+            "type": "enabled"
+          },
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "max_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "chat_disabled_stream",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stream": true,
+                "stream_options": {
+                  "include_usage": true
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "chat_invalid_thinking_type_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "invalid_mode"
+                },
+                "stream": false,
+                "max_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "chat_invalid_reasoning_effort_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "reasoning_effort": "ultra_invalid",
+                "stream": false,
+                "max_tokens": 2048
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "cs0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "cs0_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "cs0_391",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "391"
+        },
+        {
+          "id": "cs0_rc",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/reasoning_content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "cs1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "cs1_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "cs1_391",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "391"
+        },
+        {
+          "id": "cs2_400",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "cs2_err",
+          "source": "requests",
+          "pointer": "/2/response/error/message",
+          "operator": "non_empty"
+        },
+        {
+          "id": "cs3_400",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "cs3_err",
+          "source": "requests",
+          "pointer": "/3/response/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "计算 17×23，只输出最终结果数字。"
+            }
+          ],
+          "thinking": {
+            "type": "enabled",
+            "budget_tokens": 1024
+          },
+          "stream": true,
+          "max_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "msg_disabled_stream",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stream": true,
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "msg_budget_gte_max_tokens_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "enabled",
+                  "budget_tokens": 2048
+                },
+                "max_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "msg_invalid_thinking_type_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "invalid_mode"
+                },
+                "max_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "msg_disabled_with_budget_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算 17×23，只输出最终结果数字。"
+                  }
+                ],
+                "thinking": {
+                  "type": "disabled",
+                  "budget_tokens": 1024
+                },
+                "max_tokens": 2048
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ms0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ms0_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ms0_thinking_sig",
+          "source": "requests",
+          "pointer": "/0/response/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "ms0_t_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "thinking"
+            },
+            {
+              "id": "ms0_t_text",
+              "source": "item",
+              "pointer": "/thinking",
+              "operator": "non_empty"
+            }
+          ]
+        },
+        {
+          "id": "ms1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ms1_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ms1_no_thinking",
+          "source": "requests",
+          "pointer": "/1/response/content",
+          "each_mode": "all",
+          "each": [
+            {
+              "id": "ms1_not_t",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "not_equals",
+              "value": "thinking"
+            }
+          ]
+        },
+        {
+          "id": "ms_reject_2",
+          "all": [
+            {
+              "id": "ms2_400",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 400
+            },
+            {
+              "id": "ms2_err",
+              "source": "requests",
+              "pointer": "/2/response/error/message",
+              "operator": "non_empty"
+            }
+          ]
+        },
+        {
+          "id": "ms_reject_3",
+          "all": [
+            {
+              "id": "ms3_400",
+              "source": "requests",
+              "pointer": "/3/http_status",
+              "operator": "equals",
+              "value": 400
+            },
+            {
+              "id": "ms3_err",
+              "source": "requests",
+              "pointer": "/3/response/error/message",
+              "operator": "non_empty"
+            }
+          ]
+        },
+        {
+          "id": "ms_reject_4",
+          "all": [
+            {
+              "id": "ms4_400",
+              "source": "requests",
+              "pointer": "/4/http_status",
+              "operator": "equals",
+              "value": 400
+            },
+            {
+              "id": "ms4_err",
+              "source": "requests",
+              "pointer": "/4/response/error/message",
+              "operator": "non_empty"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "计算 17×23，只输出最终结果数字。",
+          "reasoning": {
+            "effort": "low"
+          },
+          "stream": true,
+          "max_output_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "resp_invalid_effort_400",
+            "request": {
+              "body": {
+                "input": "计算 17×23，只输出最终结果数字。",
+                "reasoning": {
+                  "effort": "invalid_effort"
+                },
+                "max_output_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "resp_invalid_reasoning_type_400",
+            "request": {
+              "body": {
+                "input": "计算 17×23，只输出最终结果数字。",
+                "reasoning": "invalid_scalar",
+                "max_output_tokens": 2048
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "rs0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "rs0_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "rs0_rt",
+          "source": "requests",
+          "pointer": "/0/metrics/reasoning_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "rs0_391",
+          "source": "requests",
+          "pointer": "/0/response/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "rs0_m_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "message"
+            },
+            {
+              "id": "rs0_m_391",
+              "source": "item",
+              "pointer": "/content/0/text",
+              "operator": "contains",
+              "value": "391"
+            }
+          ]
+        },
+        {
+          "id": "rs1_400",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "rs1_err",
+          "source": "requests",
+          "pointer": "/1/response/error/message",
+          "operator": "non_empty"
+        },
+        {
+          "id": "rs2_400",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "rs2_err",
+          "source": "requests",
+          "pointer": "/2/response/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

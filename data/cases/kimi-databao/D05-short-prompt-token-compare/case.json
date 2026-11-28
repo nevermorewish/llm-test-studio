@@ -1,0 +1,469 @@
+{
+  "schema_version": 3,
+  "id": "d99ebf17-69b9-5cef-8984-47faf6652660",
+  "key": "databao.admission.short_prompt_token_compare",
+  "name": "数据宝 · 标准准入 · 短请求输入 Token 逐条对比",
+  "description": "目的：使用中英标点嵌套、生僻汉字、混合技术标识符、英文长复合词、Unicode 组合字符/全角/Emoji、简繁中文、英文叙事及结构化日志共 9 条短请求，逐条检查 HTTP 200、正文非空（捕获 Empty response: content_len=0 故障）及 prompt_tokens 落在合理正整数区间。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》短请求输入 Token 逐条对比，核验日期 2026-11-26。T2。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "stream": false,
+          "max_tokens": 2048,
+          "messages": [
+            {
+              "role": "user",
+              "content": "他说：“这个问题，需要再确认一下。”她回答：‘可以，但不要修改原始记录。’随后，大家依次检查了请求、响应、日志……最终发现——两次结果并不完全一致；原因尚待核实（暂不下结论）。"
+            }
+          ]
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "short_1",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "龘、靐、齉、爨、麤、鱻、羴、猋、骉、犇、垚、淼、焱、森、鑫、赑、掱、毳、矗、磊。饕餮、耄耋、踟蹰、蹀躞、魑魅魍魉、沆瀣一气、鳞次栉比、醍醐灌顶。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_2",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "订单order_id为ORD-20261112-A017，HTTP状态码是200，但response_body中的finish_reason为length。请检查request_timeout、max_tokens、cache_hit和重试次数retry_count，不要把null、空字符串与数字0混为一谈。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_3",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Internationalization, interoperability, institutionalization, characterization, incomprehensibility, counterintuitive, electroencephalography, microarchitecture"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_4",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "café / café；ＡＢＣ１２３；你好 👩‍💻 🚆 🇨🇳 👍🏽"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_5",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "今天下午三点，项目组将在会议室讨论接口升级方案。请提前整理昨天的调用记录，包括请求时间、响应状态、输入长度和输出长度。会议结束后，各负责人分别确认自己负责的事项。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_6",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "這份測試資料包含繁體中文、標點符號與技術詞彙。請保留原始內容，不要轉換成簡體字。伺服器、資料庫、快取、佇列、執行緒、網路連線與錯誤處理，都是系統設計的一部分。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_7",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "The morning train arrived before sunrise. A passenger placed a small blue suitcase beside the window and opened a notebook. Outside, the platform lights reflected on the wet pavement while the station slowly became busy."
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "short_8",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "2026-11-12 15:03:09 | 0.005 ms | 128 KiB | -3.14159 | 1.2e-6 | 99.95%"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_2",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_3",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_4",
+          "source": "requests",
+          "pointer": "/4/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_5",
+          "source": "requests",
+          "pointer": "/5/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_6",
+          "source": "requests",
+          "pointer": "/6/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_7",
+          "source": "requests",
+          "pointer": "/7/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_8",
+          "source": "requests",
+          "pointer": "/8/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "non_empty_0",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_1",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_2",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_3",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_4",
+          "source": "requests",
+          "pointer": "/4/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_5",
+          "source": "requests",
+          "pointer": "/5/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_6",
+          "source": "requests",
+          "pointer": "/6/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_7",
+          "source": "requests",
+          "pointer": "/7/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "non_empty_8",
+          "source": "requests",
+          "pointer": "/8/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "pt_int_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_2",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_3",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_4",
+          "source": "requests",
+          "pointer": "/4/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_5",
+          "source": "requests",
+          "pointer": "/5/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_6",
+          "source": "requests",
+          "pointer": "/6/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_7",
+          "source": "requests",
+          "pointer": "/7/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_int_8",
+          "source": "requests",
+          "pointer": "/8/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "pt_gt_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_2",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_3",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_4",
+          "source": "requests",
+          "pointer": "/4/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_5",
+          "source": "requests",
+          "pointer": "/5/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_6",
+          "source": "requests",
+          "pointer": "/6/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_7",
+          "source": "requests",
+          "pointer": "/7/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_gt_8",
+          "source": "requests",
+          "pointer": "/8/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 10
+        },
+        {
+          "id": "pt_lt_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_2",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_3",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_4",
+          "source": "requests",
+          "pointer": "/4/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_5",
+          "source": "requests",
+          "pointer": "/5/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_6",
+          "source": "requests",
+          "pointer": "/6/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_7",
+          "source": "requests",
+          "pointer": "/7/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        },
+        {
+          "id": "pt_lt_8",
+          "source": "requests",
+          "pointer": "/8/response/usage/prompt_tokens",
+          "operator": "lt",
+          "value": 512
+        }
+      ]
+    }
+  }
+}

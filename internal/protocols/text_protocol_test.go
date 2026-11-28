@@ -222,3 +222,73 @@ func TestResponsesSequenceRendersExplicitPreviousResponseReference(t *testing.T)
 		t.Fatalf("explicit sequence = %+v, %v; calls=%d", result, err, calls)
 	}
 }
+
+func TestNativeTextHTTPErrorPreservesEnvelopeAndContinuesSequence(t *testing.T) {
+	for _, test := range []struct {
+		protocol domain.Protocol
+		errBody  string
+		okBody   string
+		reqBody  string
+	}{
+		{
+			protocol: domain.ProtocolAnthropicMessages,
+			errBody:  `{"type":"error","error":{"type":"invalid_request_error","message":"named tool_choice requires thinking disabled"}}`,
+			okBody:   `{"id":"msg_ok","type":"message","role":"assistant","content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":4,"output_tokens":1}}`,
+			reqBody:  `{"messages":[{"role":"user","content":"hi"}],"max_tokens":32}`,
+		},
+		{
+			protocol: domain.ProtocolOpenAIResponses,
+			errBody:  `{"error":{"type":"invalid_request_error","message":"tool_choice required is not supported"}}`,
+			okBody:   `{"id":"resp_ok","object":"response","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":4,"output_tokens":1,"total_tokens":5}}`,
+			reqBody:  `{"input":"hi","max_output_tokens":32}`,
+		},
+	} {
+		t.Run(string(test.protocol), func(t *testing.T) {
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				w.Header().Set("Content-Type", "application/json")
+				if calls == 1 {
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = io.WriteString(w, test.errBody)
+					return
+				}
+				if calls == 2 {
+					_, _ = io.WriteString(w, test.okBody)
+					return
+				}
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{}`)
+			}))
+			defer server.Close()
+
+			client := testClient(t, server, test.protocol)
+			seqSpec := decodeSpec(t, `{
+				"inputs":{},
+				"request":{"body":`+test.reqBody+`},
+				"workflow":{"mode":"sequence","steps":[{"id":"ok_step","request":{"body":`+test.reqBody+`}}]},
+				"assertions":[
+					{"id":"clean","source":"issues","operator":"length_equals","value":0},
+					{"id":"step0","source":"requests","pointer":"/0/http_status","operator":"equals","value":400},
+					{"id":"step0_msg","source":"requests","pointer":"/0/response/error/message","operator":"non_empty"},
+					{"id":"step1","source":"requests","pointer":"/1/http_status","operator":"equals","value":200},
+					{"id":"text","source":"text","operator":"equals","value":"ok"}
+				]
+			}`)
+			result, err := client.Execute(context.Background(), protocols.Execution{Spec: seqSpec})
+			if err != nil || calls != 2 || len(result.Observation.Issues) != 0 || result.Verdict.Status != testspec.VerdictPassed {
+				t.Fatalf("error+ok sequence = %+v, %v; calls=%d", result, err, calls)
+			}
+
+			malformedSpec := decodeSpec(t, `{
+				"inputs":{},
+				"request":{"body":`+test.reqBody+`},
+				"assertions":[{"id":"clean","source":"issues","operator":"length_equals","value":0}]
+			}`)
+			malformed, err := client.Execute(context.Background(), protocols.Execution{Spec: malformedSpec})
+			if err != nil || len(malformed.Observation.Issues) == 0 || malformed.Verdict.Status == testspec.VerdictPassed {
+				t.Fatalf("malformed error shape was not flagged: %+v, %v", malformed, err)
+			}
+		})
+	}
+}

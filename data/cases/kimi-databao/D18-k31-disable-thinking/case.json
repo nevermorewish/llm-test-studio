@@ -1,0 +1,394 @@
+{
+  "schema_version": 3,
+  "id": "b898b2b1-4184-52cf-9759-f6c4a2a90990",
+  "key": "databao.k31.disable_thinking_alignment",
+  "name": "数据宝 · K3.1 专项 · 关闭思考四场景验证（官号严格对齐）",
+  "description": "目的：先以 reasoning_effort=\"low\" 对照验证开启思考有推理输出，再对四类代表性提示词设置 thinking={\"type\":\"disabled\"}，验证均返回 HTTP 200、正文正确（含 1081 与春天描写）且不输出非空思考内容、reasoning_tokens 为 0 或省略。来源：数据宝 kimi-k3.1-pro V6 准入报告《Kimi：关闭思考四场景验证（官号严格对齐）》，核验日期 2026-11-26。T1。",
+  "dimension": "reasoning",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "只回复OK。"
+            }
+          ],
+          "stream": false,
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low"
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "disabled_scene_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "只回复OK。"
+                  }
+                ],
+                "max_tokens": 4096,
+                "stream": false,
+                "thinking": {
+                  "type": "disabled"
+                }
+              }
+            }
+          },
+          {
+            "id": "disabled_scene_2",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "你好。"
+                  }
+                ],
+                "max_tokens": 4096,
+                "stream": false,
+                "thinking": {
+                  "type": "disabled"
+                }
+              }
+            }
+          },
+          {
+            "id": "disabled_scene_3",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "计算23乘以47，只输出结果。"
+                  }
+                ],
+                "max_tokens": 4096,
+                "stream": false,
+                "thinking": {
+                  "type": "disabled"
+                }
+              }
+            }
+          },
+          {
+            "id": "disabled_scene_4",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "用一句话描写春天。"
+                  }
+                ],
+                "max_tokens": 4096,
+                "stream": false,
+                "thinking": {
+                  "type": "disabled"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ctrl_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ctrl_ok",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "(?i)ok"
+        },
+        {
+          "id": "ctrl_has_reasoning",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/reasoning_content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "disabled_check_1",
+          "all": [
+            {
+              "id": "d1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "d1_content",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "d1_no_reasoning_text",
+              "any": [
+                {
+                  "id": "d1_rc_absent",
+                  "source": "requests",
+                  "pointer": "/1/response/choices/0/message/reasoning_content",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d1_rc_null",
+                  "source": "requests",
+                  "pointer": "/1/response/choices/0/message/reasoning_content",
+                  "operator": "type",
+                  "value": "null"
+                },
+                {
+                  "id": "d1_rc_empty",
+                  "source": "requests",
+                  "pointer": "/1/response/choices/0/message/reasoning_content",
+                  "operator": "equals",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "id": "d1_zero_reasoning_tokens",
+              "any": [
+                {
+                  "id": "d1_rt_absent",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d1_rt_zero",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "equals",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "disabled_check_2",
+          "all": [
+            {
+              "id": "d2_200",
+              "source": "requests",
+              "pointer": "/2/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "d2_content",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "d2_no_reasoning_text",
+              "any": [
+                {
+                  "id": "d2_rc_absent",
+                  "source": "requests",
+                  "pointer": "/2/response/choices/0/message/reasoning_content",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d2_rc_null",
+                  "source": "requests",
+                  "pointer": "/2/response/choices/0/message/reasoning_content",
+                  "operator": "type",
+                  "value": "null"
+                },
+                {
+                  "id": "d2_rc_empty",
+                  "source": "requests",
+                  "pointer": "/2/response/choices/0/message/reasoning_content",
+                  "operator": "equals",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "id": "d2_zero_reasoning_tokens",
+              "any": [
+                {
+                  "id": "d2_rt_absent",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d2_rt_zero",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "equals",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "disabled_check_3",
+          "all": [
+            {
+              "id": "d3_200",
+              "source": "requests",
+              "pointer": "/3/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "d3_content",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "d3_no_reasoning_text",
+              "any": [
+                {
+                  "id": "d3_rc_absent",
+                  "source": "requests",
+                  "pointer": "/3/response/choices/0/message/reasoning_content",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d3_rc_null",
+                  "source": "requests",
+                  "pointer": "/3/response/choices/0/message/reasoning_content",
+                  "operator": "type",
+                  "value": "null"
+                },
+                {
+                  "id": "d3_rc_empty",
+                  "source": "requests",
+                  "pointer": "/3/response/choices/0/message/reasoning_content",
+                  "operator": "equals",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "id": "d3_zero_reasoning_tokens",
+              "any": [
+                {
+                  "id": "d3_rt_absent",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d3_rt_zero",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "equals",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "disabled_check_4",
+          "all": [
+            {
+              "id": "d4_200",
+              "source": "requests",
+              "pointer": "/4/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "d4_content",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/content",
+              "operator": "non_empty"
+            },
+            {
+              "id": "d4_no_reasoning_text",
+              "any": [
+                {
+                  "id": "d4_rc_absent",
+                  "source": "requests",
+                  "pointer": "/4/response/choices/0/message/reasoning_content",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d4_rc_null",
+                  "source": "requests",
+                  "pointer": "/4/response/choices/0/message/reasoning_content",
+                  "operator": "type",
+                  "value": "null"
+                },
+                {
+                  "id": "d4_rc_empty",
+                  "source": "requests",
+                  "pointer": "/4/response/choices/0/message/reasoning_content",
+                  "operator": "equals",
+                  "value": ""
+                }
+              ]
+            },
+            {
+              "id": "d4_zero_reasoning_tokens",
+              "any": [
+                {
+                  "id": "d4_rt_absent",
+                  "source": "requests",
+                  "pointer": "/4/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "d4_rt_zero",
+                  "source": "requests",
+                  "pointer": "/4/response/usage/completion_tokens_details/reasoning_tokens",
+                  "operator": "equals",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d3_math_1081",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "1081"
+        },
+        {
+          "id": "d4_spring",
+          "source": "requests",
+          "pointer": "/4/response/choices/0/message/content",
+          "operator": "contains",
+          "value": "春"
+        }
+      ]
+    }
+  }
+}

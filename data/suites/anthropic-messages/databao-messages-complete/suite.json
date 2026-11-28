@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "key": "databao.messages.complete",
+  "name": "数据宝测试套件（Messages 完整准入）",
+  "protocol": "anthropic-messages",
+  "description": "数据宝 Kimi K3.1 Pro V6 标准在 Anthropic Messages (/v1/messages) 协议下的汇总测试套件（共 8 个用例，覆盖协议兼容、工具闭环、缓存 TTL 与思考参数严格对齐）。",
+  "cases": [
+    {
+      "case_id": "71841b16-b022-5a88-9d20-d7912a3f9f17"
+    },
+    {
+      "case_id": "53d51910-3ffe-52b8-9eaa-9704aaf1277a"
+    },
+    {
+      "case_id": "8820e9bd-a8a4-551a-a08f-40af7a546cad"
+    },
+    {
+      "case_id": "a467cbdb-38b7-5a6c-9dfa-0cbeafe3ec30"
+    },
+    {
+      "case_id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7"
+    },
+    {
+      "case_id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a"
+    },
+    {
+      "case_id": "85a92829-d0ad-5b12-acab-96e4ff51f0d9"
+    },
+    {
+      "case_id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9"
+    }
+  ],
+  "inputs": []
+}

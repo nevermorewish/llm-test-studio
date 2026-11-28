@@ -1,0 +1,595 @@
+{
+  "schema_version": 3,
+  "id": "ea1dd856-4106-5523-b918-c90c0722b7dd",
+  "key": "databao.k31.tool_choice",
+  "name": "数据宝 · K3.1 专项 · tool_choice 全模式与思考冲突矩阵 (kimi_k3_tool_choice)",
+  "description": "目的：覆盖 Chat 协议 tool_choice 完整矩阵：required（非流式/流式）、none、auto、省略参数、指定函数+思考开启（官号预期 HTTP 400）、指定函数+思考关闭（HTTP 200 且调用指定函数）及非法 tool_choice 值（HTTP 400）。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_tool_choice，核验日期 2026-11-26。T2。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low",
+          "stream": false,
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "查询城市天气。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "enum": [
+                        "北京"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "required",
+          "messages": [
+            {
+              "role": "user",
+              "content": "北京今天天气怎么样？"
+            }
+          ]
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "required_stream",
+            "request": {
+              "body": {
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream": true,
+                "stream_options": {
+                  "include_usage": true
+                },
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": "required",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "choice_none",
+            "request": {
+              "body": {
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": "none",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？不要调用工具，直接说明无法实时查询即可。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "choice_auto",
+            "request": {
+              "body": {
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": "auto",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "请调用 get_weather 查询北京今天天气。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "choice_omitted",
+            "request": {
+              "body": {
+                "max_completion_tokens": 8192,
+                "reasoning_effort": "low",
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "请调用 get_weather 查询北京今天天气。"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "named_with_thinking_enabled_400",
+            "request": {
+              "body": {
+                "max_tokens": 4096,
+                "thinking": {
+                  "type": "enabled"
+                },
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather"
+                  }
+                },
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "named_with_thinking_disabled_200",
+            "request": {
+              "body": {
+                "max_tokens": 4096,
+                "thinking": {
+                  "type": "disabled"
+                },
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather"
+                  }
+                },
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "invalid_tool_choice_400",
+            "request": {
+              "body": {
+                "max_tokens": 1024,
+                "stream": false,
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询城市天气。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": "invalid_mode",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "tool_called_0",
+          "all": [
+            {
+              "id": "tc_0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "tc_0_name",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+              "operator": "equals",
+              "value": "get_weather"
+            },
+            {
+              "id": "tc_0_args_json",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "json_valid"
+            },
+            {
+              "id": "tc_0_city",
+              "source": "requests",
+              "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "contains",
+              "value": "北京"
+            }
+          ]
+        },
+        {
+          "id": "tool_called_1",
+          "all": [
+            {
+              "id": "tc_1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "tc_1_name",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/tool_calls/0/function/name",
+              "operator": "equals",
+              "value": "get_weather"
+            },
+            {
+              "id": "tc_1_args_json",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "json_valid"
+            },
+            {
+              "id": "tc_1_city",
+              "source": "requests",
+              "pointer": "/1/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "contains",
+              "value": "北京"
+            }
+          ]
+        },
+        {
+          "id": "tool_called_3",
+          "all": [
+            {
+              "id": "tc_3_200",
+              "source": "requests",
+              "pointer": "/3/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "tc_3_name",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/tool_calls/0/function/name",
+              "operator": "equals",
+              "value": "get_weather"
+            },
+            {
+              "id": "tc_3_args_json",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "json_valid"
+            },
+            {
+              "id": "tc_3_city",
+              "source": "requests",
+              "pointer": "/3/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "contains",
+              "value": "北京"
+            }
+          ]
+        },
+        {
+          "id": "tool_called_4",
+          "all": [
+            {
+              "id": "tc_4_200",
+              "source": "requests",
+              "pointer": "/4/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "tc_4_name",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/tool_calls/0/function/name",
+              "operator": "equals",
+              "value": "get_weather"
+            },
+            {
+              "id": "tc_4_args_json",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "json_valid"
+            },
+            {
+              "id": "tc_4_city",
+              "source": "requests",
+              "pointer": "/4/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "contains",
+              "value": "北京"
+            }
+          ]
+        },
+        {
+          "id": "tool_called_6",
+          "all": [
+            {
+              "id": "tc_6_200",
+              "source": "requests",
+              "pointer": "/6/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "tc_6_name",
+              "source": "requests",
+              "pointer": "/6/response/choices/0/message/tool_calls/0/function/name",
+              "operator": "equals",
+              "value": "get_weather"
+            },
+            {
+              "id": "tc_6_args_json",
+              "source": "requests",
+              "pointer": "/6/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "json_valid"
+            },
+            {
+              "id": "tc_6_city",
+              "source": "requests",
+              "pointer": "/6/response/choices/0/message/tool_calls/0/function/arguments",
+              "operator": "contains",
+              "value": "北京"
+            }
+          ]
+        },
+        {
+          "id": "tc_1_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "tc_2_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "tc_2_text",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "tc_2_no_tools",
+          "any": [
+            {
+              "id": "tc_2_absent",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/tool_calls",
+              "operator": "not_exists"
+            },
+            {
+              "id": "tc_2_empty",
+              "source": "requests",
+              "pointer": "/2/response/choices/0/message/tool_calls",
+              "operator": "length_equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "tc_5_conflict_400",
+          "source": "requests",
+          "pointer": "/5/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "tc_5_err",
+          "source": "requests",
+          "pointer": "/5/response/error/message",
+          "operator": "non_empty"
+        },
+        {
+          "id": "tc_7_invalid_400",
+          "source": "requests",
+          "pointer": "/7/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "tc_7_err",
+          "source": "requests",
+          "pointer": "/7/response/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

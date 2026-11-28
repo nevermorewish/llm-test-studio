@@ -1,0 +1,215 @@
+{
+  "schema_version": 3,
+  "id": "d076a5d4-cab0-57d6-90b2-9aaaaea7e737",
+  "key": "databao.admission.response_consistency",
+  "name": "数据宝 · 标准准入 · 重复请求响应与计量稳定性 (response_consistency)",
+  "description": "目的：连续发送相同短请求 \"Hi\"（5 次代表性序列），检查每次均返回 HTTP 200、正文非空且不报空内容错误，且相同输入的 prompt_tokens 完全一致。数据宝线上采用 100 次采样，可在 Plan 负载中进一步放大迭代数。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》response_consistency，核验日期 2026-11-26。T2。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "stream": false,
+          "max_tokens": 2048,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Hi"
+            }
+          ]
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "repeat_1",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "repeat_2",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "repeat_3",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "repeat_4",
+            "request": {
+              "body": {
+                "stream": false,
+                "max_tokens": 2048,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_2",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_3",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_4",
+          "source": "requests",
+          "pointer": "/4/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "content_0",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "content_1",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "content_2",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "content_3",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "content_4",
+          "source": "requests",
+          "pointer": "/4/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "prompt_tokens_0_pos",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "prompt_tokens_match_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens"
+          }
+        },
+        {
+          "id": "prompt_tokens_match_2",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens"
+          }
+        },
+        {
+          "id": "prompt_tokens_match_3",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens"
+          }
+        },
+        {
+          "id": "prompt_tokens_match_4",
+          "source": "requests",
+          "pointer": "/4/response/usage/prompt_tokens",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/usage/prompt_tokens"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "schema_version": 3,
+  "id": "bd2af1e6-cfe9-57bf-9ce0-5ce1dbd38a45",
+  "key": "databao.k31.structured_output",
+  "name": "数据宝 · K3.1 专项 · Strict JSON Schema 结构化输出 (kimi_k3_structured_output)",
+  "description": "目的：验证 response_format.type=json_schema (book_info, strict=true) 返回严格符合嵌套 Schema 的《三体》图书结构化 JSON。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_structured_output，核验日期 2026-11-26。T1。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "介绍《三体》这本书，按给定 schema 输出结构化信息。"
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "book_info",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "genre": {
+                    "type": "string",
+                    "enum": [
+                      "小说",
+                      "非虚构",
+                      "诗歌",
+                      "散文"
+                    ]
+                  },
+                  "meta": {
+                    "type": "object",
+                    "properties": {
+                      "year": {
+                        "type": "integer"
+                      },
+                      "rating": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "year",
+                      "rating"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "title",
+                  "authors",
+                  "genre",
+                  "meta"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "max_completion_tokens": 8192,
+          "stream": false,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "json_valid",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_valid"
+        },
+        {
+          "id": "root_len_4",
+          "source": "text",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 4,
+          "transform": "json"
+        },
+        {
+          "id": "title_contains",
+          "source": "text",
+          "pointer": "/title",
+          "operator": "contains",
+          "value": "三体",
+          "transform": "json"
+        },
+        {
+          "id": "authors_non_empty",
+          "source": "text",
+          "pointer": "/authors",
+          "operator": "length_gte",
+          "value": 1,
+          "transform": "json"
+        },
+        {
+          "id": "genre_enum",
+          "source": "text",
+          "pointer": "/genre",
+          "operator": "in",
+          "value": [
+            "小说",
+            "非虚构",
+            "诗歌",
+            "散文"
+          ],
+          "transform": "json"
+        },
+        {
+          "id": "meta_len_2",
+          "source": "text",
+          "pointer": "/meta",
+          "operator": "length_equals",
+          "value": 2,
+          "transform": "json"
+        },
+        {
+          "id": "meta_year_int",
+          "source": "text",
+          "pointer": "/meta/year",
+          "operator": "type",
+          "value": "integer",
+          "transform": "json"
+        },
+        {
+          "id": "meta_rating_num",
+          "source": "text",
+          "pointer": "/meta/rating",
+          "operator": "type",
+          "value": "number",
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

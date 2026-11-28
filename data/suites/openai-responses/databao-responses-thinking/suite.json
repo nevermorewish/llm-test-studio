@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "key": "databao.responses.thinking",
+  "name": "数据宝测试套件 · Responses 协议思考参数测试",
+  "protocol": "openai-responses",
+  "description": "对应数据宝准入流水线 5《协议思考参数测试》中的 OpenAI Responses 部分（2 个用例：思考档位切换与非法 reasoning 参数严格对齐）。",
+  "cases": [
+    {
+      "case_id": "85a92829-d0ad-5b12-acab-96e4ff51f0d9"
+    },
+    {
+      "case_id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9"
+    }
+  ],
+  "inputs": []
+}

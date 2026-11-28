@@ -1,0 +1,204 @@
+{
+  "schema_version": 3,
+  "id": "f989c08f-5527-5d36-97dc-35b11b858638",
+  "key": "databao.k31.stream_tool_closed_loop",
+  "name": "数据宝 · K3.1 专项 · 工具调用两步闭环 · 流式 (kimi_k3_stream_tool_closed_loop)",
+  "description": "目的：在 SSE 流式模式下执行首轮强制工具调用拼接与次轮工具结果回传闭环，验证流式 delta.tool_calls 聚合完整且次轮准确输出温度数字 27。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_stream_tool_closed_loop，核验日期 2026-11-26。T1。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "查询北京温度，请调用get_weather。"
+            }
+          ],
+          "stream": true,
+          "max_completion_tokens": 8192,
+          "reasoning_effort": "low",
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "查询指定城市温度。",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "enum": [
+                        "北京"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "required",
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "stream_tool_result_turn",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "查询北京温度，请调用get_weather。"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "",
+                    "reasoning_content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/reasoning_content"
+                    },
+                    "tool_calls": [
+                      {
+                        "id": {
+                          "$response": "initial",
+                          "pointer": "/choices/0/message/tool_calls/0/id"
+                        },
+                        "type": "function",
+                        "function": {
+                          "name": {
+                            "$response": "initial",
+                            "pointer": "/choices/0/message/tool_calls/0/function/name"
+                          },
+                          "arguments": {
+                            "$response": "initial",
+                            "pointer": "/choices/0/message/tool_calls/0/function/arguments"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls/0/id"
+                    },
+                    "content": "{\"city\":\"北京\",\"temperature_c\":27}"
+                  },
+                  {
+                    "role": "user",
+                    "content": "只输出工具结果中的温度数字，不要单位或其他文字。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "get_weather",
+                      "description": "查询指定城市温度。",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "enum": [
+                              "北京"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "tool_choice": "none",
+                "stream": true,
+                "reasoning_effort": "low",
+                "max_completion_tokens": 8192,
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step0_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "step0_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "step0_tool_name",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "get_weather"
+        },
+        {
+          "id": "step1_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step1_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "step1_temp_27",
+          "source": "text",
+          "pointer": "",
+          "operator": "contains",
+          "value": "27"
+        }
+      ]
+    }
+  }
+}

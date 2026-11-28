@@ -1,0 +1,628 @@
+{
+  "schema_version": 3,
+  "id": "8820e9bd-a8a4-551a-a08f-40af7a546cad",
+  "key": "databao.messages.tool_closed_loop",
+  "name": "数据宝 · Messages · 工具调用闭环与思考冲突八项验证",
+  "description": "目的：完整复现数据宝《Kimi · Messages 工具调用闭环》全部 8 个子项：(1) 强制工具调用 any 及参数结构；(2) 指定函数选择 + 思考关闭（HTTP 200）；(3) 工具结果 tool_result 回传与最终回答 27；(4) 禁止工具调用 none 对照；(5) 非法工具选择参数 HTTP 400；(6) 指定函数选择 + thinking.type=enabled 预期 HTTP 400；(7) 自动选择工具 auto；(8) 缺省工具选择（省略参数）。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议兼容与缓存测试》，核验日期 2026-11-26。T2。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "查询北京温度，请调用get_weather。"
+            }
+          ],
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "查询指定城市温度。",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "enum": [
+                      "北京"
+                    ]
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "any"
+          },
+          "max_tokens": 4096
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "named_tool_thinking_disabled",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "查询北京温度，请调用get_weather。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "tool",
+                  "name": "get_weather"
+                },
+                "thinking": {
+                  "type": "disabled"
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "tool_result_roundtrip",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "查询北京温度，请调用get_weather。"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": [
+                      {
+                        "type": "tool_use",
+                        "id": {
+                          "$response": "named_tool_thinking_disabled",
+                          "pointer": "/content/0/id"
+                        },
+                        "name": "get_weather",
+                        "input": {
+                          "$response": "named_tool_thinking_disabled",
+                          "pointer": "/content/0/input"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "role": "user",
+                    "content": [
+                      {
+                        "type": "tool_result",
+                        "tool_use_id": {
+                          "$response": "named_tool_thinking_disabled",
+                          "pointer": "/content/0/id"
+                        },
+                        "content": "{\"city\":\"北京\",\"temperature_c\":27}"
+                      },
+                      {
+                        "type": "text",
+                        "text": "只输出工具结果中的温度数字，不要单位或其他文字。"
+                      }
+                    ]
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "none"
+                },
+                "thinking": {
+                  "type": "disabled"
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "forbid_tool_none",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "北京今天天气怎么样？禁止调用任何工具，直接简短回答无法联网查询。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "none"
+                },
+                "max_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "invalid_tool_choice",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "查询北京温度。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "invalid_choice_mode"
+                },
+                "max_tokens": 2048
+              }
+            }
+          },
+          {
+            "id": "named_tool_thinking_enabled_400",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "查询北京温度，请调用get_weather。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "tool",
+                  "name": "get_weather"
+                },
+                "thinking": {
+                  "type": "enabled",
+                  "budget_tokens": 1024
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "auto_tool_choice",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "请调用 get_weather 工具查询北京温度。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "tool_choice": {
+                  "type": "auto"
+                },
+                "max_tokens": 4096
+              }
+            }
+          },
+          {
+            "id": "omitted_tool_choice",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "请调用 get_weather 工具查询北京温度。"
+                  }
+                ],
+                "tools": [
+                  {
+                    "name": "get_weather",
+                    "description": "查询指定城市温度。",
+                    "input_schema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string",
+                          "enum": [
+                            "北京"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                ],
+                "max_tokens": 4096
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "msg_tool_step_0",
+          "all": [
+            {
+              "id": "m0_200",
+              "source": "requests",
+              "pointer": "/0/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "m0_stop_tool",
+              "source": "requests",
+              "pointer": "/0/response/stop_reason",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "m0_has_weather_block",
+              "source": "requests",
+              "pointer": "/0/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "m0_b_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "tool_use"
+                },
+                {
+                  "id": "m0_b_name",
+                  "source": "item",
+                  "pointer": "/name",
+                  "operator": "equals",
+                  "value": "get_weather"
+                },
+                {
+                  "id": "m0_b_city",
+                  "source": "item",
+                  "pointer": "/input/city",
+                  "operator": "equals",
+                  "value": "北京"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "msg_tool_step_1",
+          "all": [
+            {
+              "id": "m1_200",
+              "source": "requests",
+              "pointer": "/1/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "m1_stop_tool",
+              "source": "requests",
+              "pointer": "/1/response/stop_reason",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "m1_has_weather_block",
+              "source": "requests",
+              "pointer": "/1/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "m1_b_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "tool_use"
+                },
+                {
+                  "id": "m1_b_name",
+                  "source": "item",
+                  "pointer": "/name",
+                  "operator": "equals",
+                  "value": "get_weather"
+                },
+                {
+                  "id": "m1_b_city",
+                  "source": "item",
+                  "pointer": "/input/city",
+                  "operator": "equals",
+                  "value": "北京"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "msg_tool_step_6",
+          "all": [
+            {
+              "id": "m6_200",
+              "source": "requests",
+              "pointer": "/6/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "m6_stop_tool",
+              "source": "requests",
+              "pointer": "/6/response/stop_reason",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "m6_has_weather_block",
+              "source": "requests",
+              "pointer": "/6/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "m6_b_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "tool_use"
+                },
+                {
+                  "id": "m6_b_name",
+                  "source": "item",
+                  "pointer": "/name",
+                  "operator": "equals",
+                  "value": "get_weather"
+                },
+                {
+                  "id": "m6_b_city",
+                  "source": "item",
+                  "pointer": "/input/city",
+                  "operator": "equals",
+                  "value": "北京"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "msg_tool_step_7",
+          "all": [
+            {
+              "id": "m7_200",
+              "source": "requests",
+              "pointer": "/7/http_status",
+              "operator": "equals",
+              "value": 200
+            },
+            {
+              "id": "m7_stop_tool",
+              "source": "requests",
+              "pointer": "/7/response/stop_reason",
+              "operator": "equals",
+              "value": "tool_use"
+            },
+            {
+              "id": "m7_has_weather_block",
+              "source": "requests",
+              "pointer": "/7/response/content",
+              "each_mode": "any",
+              "each": [
+                {
+                  "id": "m7_b_type",
+                  "source": "item",
+                  "pointer": "/type",
+                  "operator": "equals",
+                  "value": "tool_use"
+                },
+                {
+                  "id": "m7_b_name",
+                  "source": "item",
+                  "pointer": "/name",
+                  "operator": "equals",
+                  "value": "get_weather"
+                },
+                {
+                  "id": "m7_b_city",
+                  "source": "item",
+                  "pointer": "/input/city",
+                  "operator": "equals",
+                  "value": "北京"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "m1_first_block_tool",
+          "source": "requests",
+          "pointer": "/1/response/content/0/type",
+          "operator": "equals",
+          "value": "tool_use"
+        },
+        {
+          "id": "m2_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "m2_temp_27",
+          "source": "requests",
+          "pointer": "/2/response/content/0/text",
+          "operator": "contains",
+          "value": "27"
+        },
+        {
+          "id": "m3_200",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "m3_no_tools",
+          "source": "requests",
+          "pointer": "/3/metrics/tool_call_count",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "m4_400",
+          "source": "requests",
+          "pointer": "/4/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "m4_err",
+          "source": "requests",
+          "pointer": "/4/response/error/message",
+          "operator": "non_empty"
+        },
+        {
+          "id": "m5_400",
+          "source": "requests",
+          "pointer": "/5/http_status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "m5_err",
+          "source": "requests",
+          "pointer": "/5/response/error/message",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

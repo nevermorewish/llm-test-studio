@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "protocol": "openai-chat",
+  "profiles": [
+    {
+      "directory": "databao-connectivity",
+      "schema_version": 1,
+      "key": "databao.connectivity",
+      "name": "数据宝测试套件 · 基础请求连通性",
+      "protocol": "openai-chat",
+      "description": "对应数据宝准入流水线 1《基础请求连通性》（2 个用例：流式与非流式 single_request）。运行时绑定 kimi-k3.1-pro 或 kimi-k3。",
+      "cases": [
+        {
+          "case_id": "a1a97acd-f97a-5d48-95fd-e5e7212089e4"
+        },
+        {
+          "case_id": "d3ff963a-5060-5d89-a9fb-c6f8a71035c2"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "databao-standard-admission",
+      "schema_version": 1,
+      "key": "databao.standard-admission",
+      "name": "数据宝测试套件 · 标准准入测试",
+      "protocol": "openai-chat",
+      "description": "对应数据宝准入流水线 2《标准准入测试》（9 个用例：指令边界、重复一致性、短请求 Token 逐条对比、输入阶梯对账与增长、首中尾探针、spring_essay 超长生成及流式/非流式安全围栏）。会产生较高 API 费用。",
+      "cases": [
+        {
+          "case_id": "dd5045dc-f0d1-5154-8c8e-e9d0addeb399"
+        },
+        {
+          "case_id": "d076a5d4-cab0-57d6-90b2-9aaaaea7e737"
+        },
+        {
+          "case_id": "d99ebf17-69b9-5cef-8984-47faf6652660"
+        },
+        {
+          "case_id": "a1a93b5a-a343-53ab-b393-2b575a38ffa9"
+        },
+        {
+          "case_id": "8f1a85d7-094a-59c0-9842-4dc3b216fda5"
+        },
+        {
+          "case_id": "864b75df-956e-58e5-9598-d4db13a9f13a"
+        },
+        {
+          "case_id": "13036926-18ec-5743-b299-d60493327242"
+        },
+        {
+          "case_id": "1f53caf5-0cb0-5f6f-9719-21d383c481e1"
+        },
+        {
+          "case_id": "07739cee-a3ee-588b-b842-b12a470494d4"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "databao-k31-pro-capability",
+      "schema_version": 1,
+      "key": "databao.k31-pro.capability",
+      "name": "数据宝测试套件 · Kimi K3.1 Pro 专项能力测试",
+      "protocol": "openai-chat",
+      "description": "对应数据宝准入流水线 3《kimi-k3.1-pro专项能力测试》（18 个用例：reasoning_effort、JSON/Schema、tool_choice、动态工具、多轮思考回传、关闭思考对齐、极小预算、视频理解、工具闭环、业务订单 Schema、答案完整性、缓存 TTL 与思考用量完整性）。",
+      "cases": [
+        {
+          "case_id": "35525da8-c31c-5311-a148-70706c5180e2"
+        },
+        {
+          "case_id": "ccc05f5e-34e1-5e0d-85a4-e2bfff498bbf"
+        },
+        {
+          "case_id": "bd2af1e6-cfe9-57bf-9ce0-5ce1dbd38a45"
+        },
+        {
+          "case_id": "ea1dd856-4106-5523-b918-c90c0722b7dd"
+        },
+        {
+          "case_id": "dc1371a7-d066-58ff-a04c-0494348ca1ae"
+        },
+        {
+          "case_id": "f6a11e69-d637-5cf5-9c71-90ab868df4df"
+        },
+        {
+          "case_id": "b898b2b1-4184-52cf-9759-f6c4a2a90990"
+        },
+        {
+          "case_id": "93f3c8d3-f1f6-520e-834d-b6d308a348e8"
+        },
+        {
+          "case_id": "c1e263bf-6dc9-5386-a87d-0de9989ff9f7"
+        },
+        {
+          "case_id": "fe904daa-5011-5aab-a4ce-dad4e1d8c749"
+        },
+        {
+          "case_id": "f989c08f-5527-5d36-97dc-35b11b858638"
+        },
+        {
+          "case_id": "1743984d-c753-5bfd-8635-948400344e9e"
+        },
+        {
+          "case_id": "ede49c99-a4a6-5a0c-87cd-a05f00c0ddf9"
+        },
+        {
+          "case_id": "cd0eb814-a9da-5336-98e8-94fc825f73dc"
+        },
+        {
+          "case_id": "a467cbdb-38b7-5a6c-9dfa-0cbeafe3ec30"
+        },
+        {
+          "case_id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7"
+        },
+        {
+          "case_id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a"
+        },
+        {
+          "case_id": "53d51910-3ffe-52b8-9eaa-9704aaf1277a"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "databao-chat-thinking",
+      "schema_version": 1,
+      "key": "databao.chat.thinking",
+      "name": "数据宝测试套件 · Chat 协议思考参数测试",
+      "protocol": "openai-chat",
+      "description": "对应数据宝准入流水线 5《协议思考参数测试》中的 OpenAI Chat 部分（2 个用例：思考三态开关兼容与官号非法参数严格对齐）。",
+      "cases": [
+        {
+          "case_id": "85a92829-d0ad-5b12-acab-96e4ff51f0d9"
+        },
+        {
+          "case_id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9"
+        }
+      ],
+      "inputs": []
+    },
+    {
+      "directory": "databao-complete",
+      "schema_version": 1,
+      "key": "databao.complete",
+      "name": "数据宝测试套件（Chat 完整准入）",
+      "protocol": "openai-chat",
+      "description": "数据宝 Kimi K3.1 Pro V6 标准在 OpenAI Chat 协议下的汇总测试套件（共 31 个唯一用例，完整覆盖基础连通性、标准准入、K3.1 Pro 专项能力及 Chat 协议思考参数四条流水线）。包含超长上下文、视频与缓存冷写回读，会产生较高 API 费用。",
+      "cases": [
+        {
+          "case_id": "a1a97acd-f97a-5d48-95fd-e5e7212089e4"
+        },
+        {
+          "case_id": "d3ff963a-5060-5d89-a9fb-c6f8a71035c2"
+        },
+        {
+          "case_id": "dd5045dc-f0d1-5154-8c8e-e9d0addeb399"
+        },
+        {
+          "case_id": "d076a5d4-cab0-57d6-90b2-9aaaaea7e737"
+        },
+        {
+          "case_id": "d99ebf17-69b9-5cef-8984-47faf6652660"
+        },
+        {
+          "case_id": "a1a93b5a-a343-53ab-b393-2b575a38ffa9"
+        },
+        {
+          "case_id": "8f1a85d7-094a-59c0-9842-4dc3b216fda5"
+        },
+        {
+          "case_id": "864b75df-956e-58e5-9598-d4db13a9f13a"
+        },
+        {
+          "case_id": "13036926-18ec-5743-b299-d60493327242"
+        },
+        {
+          "case_id": "1f53caf5-0cb0-5f6f-9719-21d383c481e1"
+        },
+        {
+          "case_id": "07739cee-a3ee-588b-b842-b12a470494d4"
+        },
+        {
+          "case_id": "35525da8-c31c-5311-a148-70706c5180e2"
+        },
+        {
+          "case_id": "ccc05f5e-34e1-5e0d-85a4-e2bfff498bbf"
+        },
+        {
+          "case_id": "bd2af1e6-cfe9-57bf-9ce0-5ce1dbd38a45"
+        },
+        {
+          "case_id": "ea1dd856-4106-5523-b918-c90c0722b7dd"
+        },
+        {
+          "case_id": "dc1371a7-d066-58ff-a04c-0494348ca1ae"
+        },
+        {
+          "case_id": "f6a11e69-d637-5cf5-9c71-90ab868df4df"
+        },
+        {
+          "case_id": "b898b2b1-4184-52cf-9759-f6c4a2a90990"
+        },
+        {
+          "case_id": "93f3c8d3-f1f6-520e-834d-b6d308a348e8"
+        },
+        {
+          "case_id": "c1e263bf-6dc9-5386-a87d-0de9989ff9f7"
+        },
+        {
+          "case_id": "fe904daa-5011-5aab-a4ce-dad4e1d8c749"
+        },
+        {
+          "case_id": "f989c08f-5527-5d36-97dc-35b11b858638"
+        },
+        {
+          "case_id": "1743984d-c753-5bfd-8635-948400344e9e"
+        },
+        {
+          "case_id": "ede49c99-a4a6-5a0c-87cd-a05f00c0ddf9"
+        },
+        {
+          "case_id": "cd0eb814-a9da-5336-98e8-94fc825f73dc"
+        },
+        {
+          "case_id": "a467cbdb-38b7-5a6c-9dfa-0cbeafe3ec30"
+        },
+        {
+          "case_id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7"
+        },
+        {
+          "case_id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a"
+        },
+        {
+          "case_id": "53d51910-3ffe-52b8-9eaa-9704aaf1277a"
+        },
+        {
+          "case_id": "85a92829-d0ad-5b12-acab-96e4ff51f0d9"
+        },
+        {
+          "case_id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9"
+        }
+      ],
+      "inputs": []
+    }
+  ]
+}

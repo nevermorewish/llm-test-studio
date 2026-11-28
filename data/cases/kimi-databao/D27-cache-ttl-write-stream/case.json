@@ -1,0 +1,1496 @@
+{
+  "schema_version": 3,
+  "id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7",
+  "key": "databao.cache.ttl_write_stream",
+  "name": "数据宝 · 多协议 · 缓存 TTL (5m / 1h) 冷写与原样回读对账 · 流式",
+  "description": "目的：在 SSE 流式模式下跨 Chat / Messages / Responses 三协议执行 5m 与 1h 两档随机前缀冷写与原样回读（共 4 次请求），验证流正常结束、最终 usage 或 MSH 写入响应头合法，且回读命中 Token 与写入 Token 严格一致。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议兼容与缓存测试》缓存 TTL 写入（流式），核验日期 2026-11-26。T3。",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  {
+                    "$generate": "random_text",
+                    "length": 64,
+                    "alphabet": "0123456789abcdef"
+                  },
+                  " DATABAO_TTL_5m_openai-chat_True\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                    "count": 140
+                  }
+                ]
+              }
+            },
+            {
+              "role": "user",
+              "content": "只回答 OK。"
+            }
+          ],
+          "reasoning_effort": "low",
+          "max_completion_tokens": 2048,
+          "prompt_cache_options": {
+            "mode": "implicit",
+            "ttl": "5m"
+          },
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_5m",
+            "reuse_request_from": "initial"
+          },
+          {
+            "id": "write_1h",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        {
+                          "$generate": "random_text",
+                          "length": 64,
+                          "alphabet": "0123456789abcdef"
+                        },
+                        " DATABAO_TTL_1h_openai-chat_True\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 140
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "只回答 OK。"
+                  }
+                ],
+                "reasoning_effort": "low",
+                "max_completion_tokens": 2048,
+                "prompt_cache_options": {
+                  "mode": "implicit",
+                  "ttl": "1h"
+                },
+                "stream": true,
+                "stream_options": {
+                  "include_usage": true
+                }
+              }
+            }
+          },
+          {
+            "id": "read_1h",
+            "reuse_request_from": "write_1h"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_w_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_r_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_replay_identical",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "ttl_5m_read_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_5m_read_positive",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_5m_from_body",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_int",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_5m_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_5m_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_5m_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_5m_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_5m_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_5m_rw_absent",
+              "source": "requests",
+              "pointer": "/1/response/usage/prompt_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rw_zero",
+              "source": "requests",
+              "pointer": "/1/response/usage/prompt_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_5m_rh_absent",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rh_zero",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_w_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_5m_r_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_w_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_r_200",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_replay_identical",
+          "source": "requests",
+          "pointer": "/3/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/2/request_body"
+          }
+        },
+        {
+          "id": "ttl_1h_read_int",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_1h_read_positive",
+          "source": "requests",
+          "pointer": "/3/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_1h_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_1h_from_body",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_int",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/prompt_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/response/usage/prompt_tokens_details/cache_write_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_1h_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_1h_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_1h_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/2/response/usage/prompt_tokens_details/cache_write_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_1h_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/prompt_tokens_details/cache_write_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/prompt_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_1h_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_1h_rw_absent",
+              "source": "requests",
+              "pointer": "/3/response/usage/prompt_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rw_zero",
+              "source": "requests",
+              "pointer": "/3/response/usage/prompt_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_1h_rh_absent",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rh_zero",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_w_stream",
+          "source": "requests",
+          "pointer": "/2/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_r_stream",
+          "source": "requests",
+          "pointer": "/3/stream_completed",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "system": {
+            "$generate": "concat",
+            "parts": [
+              {
+                "$generate": "random_text",
+                "length": 64,
+                "alphabet": "0123456789abcdef"
+              },
+              " DATABAO_TTL_5m_anthropic-messages_True\n",
+              {
+                "$generate": "repeat",
+                "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                "count": 140
+              }
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "只回答 OK。"
+            }
+          ],
+          "max_tokens": 2048,
+          "cache_control": {
+            "type": "ephemeral",
+            "ttl": "5m"
+          },
+          "stream": true
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_5m",
+            "reuse_request_from": "initial"
+          },
+          {
+            "id": "write_1h",
+            "request": {
+              "body": {
+                "system": {
+                  "$generate": "concat",
+                  "parts": [
+                    {
+                      "$generate": "random_text",
+                      "length": 64,
+                      "alphabet": "0123456789abcdef"
+                    },
+                    " DATABAO_TTL_1h_anthropic-messages_True\n",
+                    {
+                      "$generate": "repeat",
+                      "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                      "count": 140
+                    }
+                  ]
+                },
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "只回答 OK。"
+                  }
+                ],
+                "max_tokens": 2048,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "stream": true
+              }
+            }
+          },
+          {
+            "id": "read_1h",
+            "reuse_request_from": "write_1h"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_w_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_r_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_replay_identical",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "ttl_5m_read_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_5m_read_positive",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_5m_from_body",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_int",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/cache_creation_input_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/cache_creation_input_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/cache_read_input_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/response/usage/cache_creation_input_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_5m_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_5m_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_5m_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/0/response/usage/cache_creation_input_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_5m_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/cache_creation_input_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/cache_read_input_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_5m_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_5m_rw_absent",
+              "source": "requests",
+              "pointer": "/1/response/usage/cache_creation_input_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rw_zero",
+              "source": "requests",
+              "pointer": "/1/response/usage/cache_creation_input_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_5m_rh_absent",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rh_zero",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_w_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_5m_r_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_w_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_r_200",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_replay_identical",
+          "source": "requests",
+          "pointer": "/3/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/2/request_body"
+          }
+        },
+        {
+          "id": "ttl_1h_read_int",
+          "source": "requests",
+          "pointer": "/3/response/usage/cache_read_input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_1h_read_positive",
+          "source": "requests",
+          "pointer": "/3/response/usage/cache_read_input_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_1h_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_1h_from_body",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_int",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/cache_creation_input_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/cache_creation_input_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/cache_read_input_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/response/usage/cache_creation_input_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_1h_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_1h_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_1h_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/2/response/usage/cache_creation_input_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_1h_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/cache_creation_input_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/cache_read_input_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_1h_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_1h_rw_absent",
+              "source": "requests",
+              "pointer": "/3/response/usage/cache_creation_input_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rw_zero",
+              "source": "requests",
+              "pointer": "/3/response/usage/cache_creation_input_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_1h_rh_absent",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rh_zero",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_w_stream",
+          "source": "requests",
+          "pointer": "/2/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_r_stream",
+          "source": "requests",
+          "pointer": "/3/stream_completed",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  {
+                    "$generate": "random_text",
+                    "length": 64,
+                    "alphabet": "0123456789abcdef"
+                  },
+                  " DATABAO_TTL_5m_openai-responses_True\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                    "count": 140
+                  }
+                ]
+              },
+              "type": "message"
+            },
+            {
+              "role": "user",
+              "content": "只回答 OK。",
+              "type": "message"
+            }
+          ],
+          "reasoning": {
+            "effort": "low"
+          },
+          "max_output_tokens": 2048,
+          "prompt_cache_options": {
+            "mode": "implicit",
+            "ttl": "5m"
+          },
+          "stream": true
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "read_5m",
+            "reuse_request_from": "initial"
+          },
+          {
+            "id": "write_1h",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        {
+                          "$generate": "random_text",
+                          "length": 64,
+                          "alphabet": "0123456789abcdef"
+                        },
+                        " DATABAO_TTL_1h_openai-responses_True\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 140
+                        }
+                      ]
+                    },
+                    "type": "message"
+                  },
+                  {
+                    "role": "user",
+                    "content": "只回答 OK。",
+                    "type": "message"
+                  }
+                ],
+                "reasoning": {
+                  "effort": "low"
+                },
+                "max_output_tokens": 2048,
+                "prompt_cache_options": {
+                  "mode": "implicit",
+                  "ttl": "1h"
+                },
+                "stream": true
+              }
+            }
+          },
+          {
+            "id": "read_1h",
+            "reuse_request_from": "write_1h"
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_w_200",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_r_200",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_5m_replay_identical",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "ttl_5m_read_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_5m_read_positive",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_5m_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_5m_from_body",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_int",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_5m_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_5m_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_5m_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_5m_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_5m_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/0/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_5m_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_5m_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/0/metrics/msh_usage_cache_write_tokens_5m"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_5m_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/0/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_5m_rw_absent",
+              "source": "requests",
+              "pointer": "/1/response/usage/input_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rw_zero",
+              "source": "requests",
+              "pointer": "/1/response/usage/input_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_5m_rh_absent",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_5m_rh_zero",
+              "source": "requests",
+              "pointer": "/1/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_5m_w_stream",
+          "source": "requests",
+          "pointer": "/0/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_5m_r_stream",
+          "source": "requests",
+          "pointer": "/1/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_w_200",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_r_200",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "ttl_1h_replay_identical",
+          "source": "requests",
+          "pointer": "/3/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/2/request_body"
+          }
+        },
+        {
+          "id": "ttl_1h_read_int",
+          "source": "requests",
+          "pointer": "/3/response/usage/input_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "ttl_1h_read_positive",
+          "source": "requests",
+          "pointer": "/3/response/usage/input_tokens_details/cached_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ttl_1h_write_and_readback_reconciled",
+          "any": [
+            {
+              "id": "ttl_1h_from_body",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_int",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_body_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_body_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/input_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/response/usage/input_tokens_details/cache_write_tokens"
+                  }
+                },
+                {
+                  "id": "ttl_1h_hdr_consistent_with_body",
+                  "any": [
+                    {
+                      "id": "ttl_1h_hdr_absent",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "ttl_1h_hdr_eq_body",
+                      "source": "requests",
+                      "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                      "operator": "equals",
+                      "expected_from": {
+                        "source": "requests",
+                        "pointer": "/2/response/usage/input_tokens_details/cache_write_tokens"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ttl_1h_from_header_fallback",
+              "all": [
+                {
+                  "id": "ttl_1h_body_w_absent",
+                  "source": "requests",
+                  "pointer": "/2/response/usage/input_tokens_details/cache_write_tokens",
+                  "operator": "not_exists"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_int",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "type",
+                  "value": "integer"
+                },
+                {
+                  "id": "ttl_1h_hdr_w_gt0",
+                  "source": "requests",
+                  "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h",
+                  "operator": "gt",
+                  "value": 0
+                },
+                {
+                  "id": "ttl_1h_read_eq_hdr_w",
+                  "source": "requests",
+                  "pointer": "/3/response/usage/input_tokens_details/cached_tokens",
+                  "operator": "equals",
+                  "expected_from": {
+                    "source": "requests",
+                    "pointer": "/2/metrics/msh_usage_cache_write_tokens_1h"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_other_ttl_hdr_zero_or_absent",
+          "any": [
+            {
+              "id": "ttl_1h_other_hdr_absent",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_other_hdr_zero",
+              "source": "requests",
+              "pointer": "/2/metrics/msh_usage_cache_write_tokens_5m",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_body",
+          "any": [
+            {
+              "id": "ttl_1h_rw_absent",
+              "source": "requests",
+              "pointer": "/3/response/usage/input_tokens_details/cache_write_tokens",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rw_zero",
+              "source": "requests",
+              "pointer": "/3/response/usage/input_tokens_details/cache_write_tokens",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_read_step_no_rewrite_hdr",
+          "any": [
+            {
+              "id": "ttl_1h_rh_absent",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "not_exists"
+            },
+            {
+              "id": "ttl_1h_rh_zero",
+              "source": "requests",
+              "pointer": "/3/metrics/msh_usage_cache_write_tokens_1h",
+              "operator": "equals",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "ttl_1h_w_stream",
+          "source": "requests",
+          "pointer": "/2/stream_completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "ttl_1h_r_stream",
+          "source": "requests",
+          "pointer": "/3/stream_completed",
+          "operator": "equals",
+          "value": true
+        }
+      ]
+    }
+  }
+}

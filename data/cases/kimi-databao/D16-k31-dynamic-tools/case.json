@@ -1,0 +1,108 @@
+{
+  "schema_version": 3,
+  "id": "dc1371a7-d066-58ff-a04c-0494348ca1ae",
+  "key": "databao.k31.dynamic_tools",
+  "name": "数据宝 · K3.1 专项 · system 消息动态工具声明 (kimi_k3_dynamic_tools)",
+  "description": "目的：验证 Kimi K3.1 特有的在 messages 尾部 role=\"system\" 对象内通过 tools 字段动态注入 Calculator 工具并触发合法工具调用。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_dynamic_tools，核验日期 2026-11-26。T1；仅适用于支持动态工具的模型（Highspeed 变体不适用）。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "你是一个乐于助人的助手。"
+            },
+            {
+              "role": "user",
+              "content": "帮我计算一下 23 * 47 的结果。"
+            },
+            {
+              "role": "system",
+              "tools": [
+                {
+                  "type": "function",
+                  "function": {
+                    "name": "Calculator",
+                    "description": "计算器，只支持单个算术表达式的求值",
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "expr": {
+                          "type": "string",
+                          "description": "算术表达式，支持四则运算、指数运算、对数函数、三角函数，使用 javascript 语法"
+                        }
+                      },
+                      "required": [
+                        "expr"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "max_completion_tokens": 8192,
+          "stream": false,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "finish_tool_calls",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "tool_calls"
+        },
+        {
+          "id": "tool_name",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "operator": "equals",
+          "value": "Calculator"
+        },
+        {
+          "id": "tool_args_json",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "json_valid"
+        },
+        {
+          "id": "tool_args_23",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "contains",
+          "value": "23"
+        },
+        {
+          "id": "tool_args_47",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "operator": "contains",
+          "value": "47"
+        }
+      ]
+    }
+  }
+}

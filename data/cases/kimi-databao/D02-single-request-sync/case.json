@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "id": "d3ff963a-5060-5d89-a9fb-c6f8a71035c2",
+  "key": "databao.connectivity.single_request_sync",
+  "name": "数据宝 · 基础连通性 · 非流式单请求 (single_request)",
+  "description": "目的：验证 /v1/chat/completions 非流式单次请求连通性、正文非空及基础 Token 计量加和一致性。来源：数据宝 kimi-k3.1-pro V6 准入报告《基础请求连通性》single_request（非流式），核验日期 2026-11-26。T1；运行时绑定 kimi-k3.1-pro 或 kimi-k3。",
+  "dimension": "protocol",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "stream": false,
+          "max_tokens": 512,
+          "messages": [
+            {
+              "role": "user",
+              "content": "你好，请简单介绍一下你自己"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "text_non_empty",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "prompt_tokens",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "completion_tokens",
+          "source": "response",
+          "pointer": "/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "usage_sum",
+          "source": "response",
+          "pointer": "/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

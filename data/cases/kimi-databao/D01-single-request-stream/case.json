@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "id": "a1a97acd-f97a-5d48-95fd-e5e7212089e4",
+  "key": "databao.connectivity.single_request_stream",
+  "name": "数据宝 · 基础连通性 · 流式单请求 (single_request)",
+  "description": "目的：验证 /v1/chat/completions 流式单次请求连通性、SSE 正常结束标志及最终 usage 返回。来源：数据宝 kimi-k3.1-pro V6 准入报告《基础请求连通性》single_request（流式），核验日期 2026-11-26。T1；运行时绑定 kimi-k3.1-pro 或 kimi-k3。",
+  "dimension": "streaming",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "stream": true,
+          "max_tokens": 512,
+          "messages": [
+            {
+              "role": "user",
+              "content": "你好，请简单介绍一下你自己"
+            }
+          ],
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "stream_done",
+          "source": "stream.completed",
+          "pointer": "",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "text_non_empty",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        },
+        {
+          "id": "finish_reason",
+          "source": "response",
+          "pointer": "/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "prompt_tokens",
+          "source": "response",
+          "pointer": "/usage/prompt_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "completion_tokens",
+          "source": "response",
+          "pointer": "/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "final_usage_chunk",
+          "source": "metrics",
+          "pointer": "/stream_final_usage_count",
+          "operator": "equals",
+          "value": 1
+        }
+      ]
+    }
+  }
+}

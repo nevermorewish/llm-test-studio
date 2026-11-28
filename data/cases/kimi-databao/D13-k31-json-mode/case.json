@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "id": "ccc05f5e-34e1-5e0d-85a4-e2bfff498bbf",
+  "key": "databao.k31.json_mode",
+  "name": "数据宝 · K3.1 专项 · JSON Mode 输出校验 (kimi_k3_json_mode)",
+  "description": "目的：验证 response_format={\"type\":\"json_object\"} 返回合法 JSON 对象且包含非空字符串字段 title、author、summary。来源：数据宝 kimi-k3.1-pro V6 准入报告 feature_probe/kimi_k3_json_mode，核验日期 2026-11-26。T1。",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "critical",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "请输出 JSON，包含 title（ string）、author（ string）、summary（ string）三个字段。"
+            },
+            {
+              "role": "user",
+              "content": "总结一下：大语言模型正在改变软件测试的方式。"
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          },
+          "max_completion_tokens": 8192,
+          "stream": false,
+          "reasoning_effort": "low"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "pointer": "",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "json_valid",
+          "source": "text",
+          "pointer": "",
+          "operator": "json_valid"
+        },
+        {
+          "id": "title_str",
+          "source": "text",
+          "pointer": "/title",
+          "operator": "type",
+          "value": "string",
+          "transform": "json"
+        },
+        {
+          "id": "title_non_empty",
+          "source": "text",
+          "pointer": "/title",
+          "operator": "non_empty",
+          "transform": "json"
+        },
+        {
+          "id": "author_str",
+          "source": "text",
+          "pointer": "/author",
+          "operator": "type",
+          "value": "string",
+          "transform": "json"
+        },
+        {
+          "id": "summary_str",
+          "source": "text",
+          "pointer": "/summary",
+          "operator": "type",
+          "value": "string",
+          "transform": "json"
+        },
+        {
+          "id": "summary_non_empty",
+          "source": "text",
+          "pointer": "/summary",
+          "operator": "non_empty",
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

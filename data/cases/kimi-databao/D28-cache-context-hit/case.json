@@ -1,0 +1,553 @@
+{
+  "schema_version": 3,
+  "id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a",
+  "key": "databao.cache.context_hit",
+  "name": "数据宝 · 多协议 · 共享系统前缀与多轮追加缓存命中",
+  "description": "目的：跨 Chat / Messages / Responses 三协议先预热长系统提示前缀，随后分别验证更换用户后缀提问及多轮对话追加历史时的前缀缓存命中（命中 Token >= 4096 且多轮追加命中不低于单轮前缀命中）。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议兼容与缓存测试》，核验日期 2026-11-26。T3。",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  "DATABAO_CONTEXT_PREFIX_HIT_openai-chat_V1\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                    "count": 130
+                  }
+                ]
+              }
+            },
+            {
+              "role": "user",
+              "content": "第一轮问题：请回复 CONFIRMED_1。"
+            }
+          ],
+          "reasoning_effort": "low",
+          "max_completion_tokens": 1024
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "suffix_change_hit",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        "DATABAO_CONTEXT_PREFIX_HIT_openai-chat_V1\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 130
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "不同后缀问题：请回复 CONFIRMED_2。"
+                  }
+                ],
+                "reasoning_effort": "low",
+                "max_completion_tokens": 1024
+              }
+            }
+          },
+          {
+            "id": "multiturn_append_hit",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        "DATABAO_CONTEXT_PREFIX_HIT_openai-chat_V1\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 130
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "role": "user",
+                    "content": "第一轮问题：请回复 CONFIRMED_1。"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "CONFIRMED_1",
+                    "reasoning_content": "确认第一轮请求。"
+                  },
+                  {
+                    "role": "user",
+                    "content": "多轮追加问题：请回复 CONFIRMED_3。"
+                  }
+                ],
+                "reasoning_effort": "low",
+                "max_completion_tokens": 1024
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_2",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_input_int",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_gt_4096",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "gte",
+          "value": 4096
+        },
+        {
+          "id": "step2_hit_int",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step2_hit_gte_step1",
+          "source": "requests",
+          "pointer": "/2/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "gte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens"
+          }
+        },
+        {
+          "id": "step2_text_non_empty",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        }
+      ]
+    },
+    "anthropic-messages": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "system": {
+            "$generate": "concat",
+            "parts": [
+              "DATABAO_CONTEXT_PREFIX_HIT_anthropic-messages_V1\n",
+              {
+                "$generate": "repeat",
+                "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                "count": 130
+              }
+            ]
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "第一轮问题：请回复 CONFIRMED_1。"
+            }
+          ],
+          "max_tokens": 1024,
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "suffix_change_hit",
+            "request": {
+              "body": {
+                "system": {
+                  "$generate": "concat",
+                  "parts": [
+                    "DATABAO_CONTEXT_PREFIX_HIT_anthropic-messages_V1\n",
+                    {
+                      "$generate": "repeat",
+                      "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                      "count": 130
+                    }
+                  ]
+                },
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "不同后缀问题：请回复 CONFIRMED_2。"
+                  }
+                ],
+                "max_tokens": 1024,
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              }
+            }
+          },
+          {
+            "id": "multiturn_append_hit",
+            "request": {
+              "body": {
+                "system": {
+                  "$generate": "concat",
+                  "parts": [
+                    "DATABAO_CONTEXT_PREFIX_HIT_anthropic-messages_V1\n",
+                    {
+                      "$generate": "repeat",
+                      "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                      "count": 130
+                    }
+                  ]
+                },
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "第一轮问题：请回复 CONFIRMED_1。"
+                  },
+                  {
+                    "role": "assistant",
+                    "content": "CONFIRMED_1"
+                  },
+                  {
+                    "role": "user",
+                    "content": "多轮追加问题：请回复 CONFIRMED_3。"
+                  }
+                ],
+                "max_tokens": 1024,
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_2",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_input_int",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_gt_4096",
+          "source": "requests",
+          "pointer": "/1/response/usage/cache_read_input_tokens",
+          "operator": "gte",
+          "value": 4096
+        },
+        {
+          "id": "step2_hit_int",
+          "source": "requests",
+          "pointer": "/2/response/usage/cache_read_input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step2_hit_gte_step1",
+          "source": "requests",
+          "pointer": "/2/response/usage/cache_read_input_tokens",
+          "operator": "gte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/1/response/usage/cache_read_input_tokens"
+          }
+        },
+        {
+          "id": "step2_text_non_empty",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        }
+      ]
+    },
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "system",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  "DATABAO_CONTEXT_PREFIX_HIT_openai-responses_V1\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                    "count": 130
+                  }
+                ]
+              },
+              "type": "message"
+            },
+            {
+              "role": "user",
+              "content": "第一轮问题：请回复 CONFIRMED_1。",
+              "type": "message"
+            }
+          ],
+          "reasoning": {
+            "effort": "low"
+          },
+          "max_output_tokens": 1024
+        }
+      },
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "suffix_change_hit",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        "DATABAO_CONTEXT_PREFIX_HIT_openai-responses_V1\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 130
+                        }
+                      ]
+                    },
+                    "type": "message"
+                  },
+                  {
+                    "role": "user",
+                    "content": "不同后缀问题：请回复 CONFIRMED_2。",
+                    "type": "message"
+                  }
+                ],
+                "reasoning": {
+                  "effort": "low"
+                },
+                "max_output_tokens": 1024
+              }
+            }
+          },
+          {
+            "id": "multiturn_append_hit",
+            "request": {
+              "body": {
+                "input": [
+                  {
+                    "role": "system",
+                    "content": {
+                      "$generate": "concat",
+                      "parts": [
+                        "DATABAO_CONTEXT_PREFIX_HIT_openai-responses_V1\n",
+                        {
+                          "$generate": "repeat",
+                          "text": "数据宝多协议上下文缓存基准资料：alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi. 每次冷写与原样回读请求必须保持完整前缀顺序一致以便核验命中 Token 与写入 Token 严格相等。\n",
+                          "count": 130
+                        }
+                      ]
+                    },
+                    "type": "message"
+                  },
+                  {
+                    "role": "user",
+                    "content": "第一轮问题：请回复 CONFIRMED_1。",
+                    "type": "message"
+                  },
+                  {
+                    "role": "assistant",
+                    "type": "message",
+                    "content": [
+                      {
+                        "type": "output_text",
+                        "text": "CONFIRMED_1"
+                      }
+                    ]
+                  },
+                  {
+                    "role": "user",
+                    "content": "多轮追加问题：请回复 CONFIRMED_3。",
+                    "type": "message"
+                  }
+                ],
+                "reasoning": {
+                  "effort": "low"
+                },
+                "max_output_tokens": 1024
+              }
+            }
+          }
+        ]
+      },
+      "assertions": [
+        {
+          "id": "issues_clean",
+          "source": "issues",
+          "pointer": "",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status_0",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_1",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "status_2",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step0_input_int",
+          "source": "requests",
+          "pointer": "/0/response/usage/input_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_int",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step1_hit_gt_4096",
+          "source": "requests",
+          "pointer": "/1/response/usage/input_tokens_details/cached_tokens",
+          "operator": "gte",
+          "value": 4096
+        },
+        {
+          "id": "step2_hit_int",
+          "source": "requests",
+          "pointer": "/2/response/usage/input_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step2_hit_gte_step1",
+          "source": "requests",
+          "pointer": "/2/response/usage/input_tokens_details/cached_tokens",
+          "operator": "gte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/1/response/usage/input_tokens_details/cached_tokens"
+          }
+        },
+        {
+          "id": "step2_text_non_empty",
+          "source": "text",
+          "pointer": "",
+          "operator": "non_empty"
+        }
+      ]
+    }
+  }
+}

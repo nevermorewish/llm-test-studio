@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "key": "databao.k31-pro.capability",
+  "name": "数据宝测试套件 · Kimi K3.1 Pro 专项能力测试",
+  "protocol": "openai-chat",
+  "description": "对应数据宝准入流水线 3《kimi-k3.1-pro专项能力测试》（18 个用例：reasoning_effort、JSON/Schema、tool_choice、动态工具、多轮思考回传、关闭思考对齐、极小预算、视频理解、工具闭环、业务订单 Schema、答案完整性、缓存 TTL 与思考用量完整性）。",
+  "cases": [
+    {
+      "case_id": "35525da8-c31c-5311-a148-70706c5180e2"
+    },
+    {
+      "case_id": "ccc05f5e-34e1-5e0d-85a4-e2bfff498bbf"
+    },
+    {
+      "case_id": "bd2af1e6-cfe9-57bf-9ce0-5ce1dbd38a45"
+    },
+    {
+      "case_id": "ea1dd856-4106-5523-b918-c90c0722b7dd"
+    },
+    {
+      "case_id": "dc1371a7-d066-58ff-a04c-0494348ca1ae"
+    },
+    {
+      "case_id": "f6a11e69-d637-5cf5-9c71-90ab868df4df"
+    },
+    {
+      "case_id": "b898b2b1-4184-52cf-9759-f6c4a2a90990"
+    },
+    {
+      "case_id": "93f3c8d3-f1f6-520e-834d-b6d308a348e8"
+    },
+    {
+      "case_id": "c1e263bf-6dc9-5386-a87d-0de9989ff9f7"
+    },
+    {
+      "case_id": "fe904daa-5011-5aab-a4ce-dad4e1d8c749"
+    },
+    {
+      "case_id": "f989c08f-5527-5d36-97dc-35b11b858638"
+    },
+    {
+      "case_id": "1743984d-c753-5bfd-8635-948400344e9e"
+    },
+    {
+      "case_id": "ede49c99-a4a6-5a0c-87cd-a05f00c0ddf9"
+    },
+    {
+      "case_id": "cd0eb814-a9da-5336-98e8-94fc825f73dc"
+    },
+    {
+      "case_id": "a467cbdb-38b7-5a6c-9dfa-0cbeafe3ec30"
+    },
+    {
+      "case_id": "47f99200-2fd6-59e6-a23e-38c4ec5014a7"
+    },
+    {
+      "case_id": "3bb92b13-cf09-5c07-9a8c-c13db50bf64a"
+    },
+    {
+      "case_id": "53d51910-3ffe-52b8-9eaa-9704aaf1277a"
+    }
+  ],
+  "inputs": []
+}

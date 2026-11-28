@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "key": "databao.standard-admission",
+  "name": "数据宝测试套件 · 标准准入测试",
+  "protocol": "openai-chat",
+  "description": "对应数据宝准入流水线 2《标准准入测试》（9 个用例：指令边界、重复一致性、短请求 Token 逐条对比、输入阶梯对账与增长、首中尾探针、spring_essay 超长生成及流式/非流式安全围栏）。会产生较高 API 费用。",
+  "cases": [
+    {
+      "case_id": "dd5045dc-f0d1-5154-8c8e-e9d0addeb399"
+    },
+    {
+      "case_id": "d076a5d4-cab0-57d6-90b2-9aaaaea7e737"
+    },
+    {
+      "case_id": "d99ebf17-69b9-5cef-8984-47faf6652660"
+    },
+    {
+      "case_id": "a1a93b5a-a343-53ab-b393-2b575a38ffa9"
+    },
+    {
+      "case_id": "8f1a85d7-094a-59c0-9842-4dc3b216fda5"
+    },
+    {
+      "case_id": "864b75df-956e-58e5-9598-d4db13a9f13a"
+    },
+    {
+      "case_id": "13036926-18ec-5743-b299-d60493327242"
+    },
+    {
+      "case_id": "1f53caf5-0cb0-5f6f-9719-21d383c481e1"
+    },
+    {
+      "case_id": "07739cee-a3ee-588b-b842-b12a470494d4"
+    }
+  ],
+  "inputs": []
+}
