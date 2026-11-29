@@ -60,7 +60,8 @@
                 "reasoning_effort": "low",
                 "max_completion_tokens": 8192
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

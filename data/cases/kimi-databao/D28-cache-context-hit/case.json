@@ -43,6 +43,7 @@
         "steps": [
           {
             "id": "suffix_change_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "messages": [
@@ -72,6 +73,7 @@
           },
           {
             "id": "multiturn_append_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "messages": [
@@ -217,6 +219,7 @@
         "steps": [
           {
             "id": "suffix_change_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "system": {
@@ -245,6 +248,7 @@
           },
           {
             "id": "multiturn_append_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "system": {
@@ -362,7 +366,7 @@
         "body": {
           "input": [
             {
-              "role": "system",
+              "role": "developer",
               "content": {
                 "$generate": "concat",
                 "parts": [
@@ -393,11 +397,12 @@
         "steps": [
           {
             "id": "suffix_change_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "input": [
                   {
-                    "role": "system",
+                    "role": "developer",
                     "content": {
                       "$generate": "concat",
                       "parts": [
@@ -426,11 +431,12 @@
           },
           {
             "id": "multiturn_append_hit",
+            "delay_ms": 100,
             "request": {
               "body": {
                 "input": [
                   {
-                    "role": "system",
+                    "role": "developer",
                     "content": {
                       "$generate": "concat",
                       "parts": [

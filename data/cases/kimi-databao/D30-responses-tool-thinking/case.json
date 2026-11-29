@@ -79,7 +79,8 @@
                 },
                 "max_output_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "function_call_output_roundtrip",
@@ -135,7 +136,8 @@
                 },
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "reject_tool_choice_required",
@@ -167,7 +169,8 @@
                 "tool_choice": "required",
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "reject_tool_choice_none",
@@ -199,7 +202,8 @@
                 "tool_choice": "none",
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "reject_invalid_tool_choice",
@@ -231,7 +235,8 @@
                 "tool_choice": "invalid_choice_value",
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "reject_named_tool_with_thinking",
@@ -269,7 +274,8 @@
                 },
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

@@ -137,7 +137,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

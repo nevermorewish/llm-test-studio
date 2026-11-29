@@ -90,7 +90,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "tool_result_roundtrip",
@@ -165,7 +166,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "forbid_tool_none",
@@ -203,7 +205,8 @@
                 },
                 "max_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "invalid_tool_choice",
@@ -241,7 +244,8 @@
                 },
                 "max_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "named_tool_thinking_enabled_400",
@@ -284,7 +288,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "auto_tool_choice",
@@ -322,7 +327,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "omitted_tool_choice",
@@ -357,7 +363,8 @@
                 ],
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },
@@ -578,9 +585,24 @@
         {
           "id": "m2_temp_27",
           "source": "requests",
-          "pointer": "/2/response/content/0/text",
-          "operator": "contains",
-          "value": "27"
+          "pointer": "/2/response/content",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "m2_t_type",
+              "source": "item",
+              "pointer": "/type",
+              "operator": "equals",
+              "value": "text"
+            },
+            {
+              "id": "m2_t_27",
+              "source": "item",
+              "pointer": "/text",
+              "operator": "contains",
+              "value": "27"
+            }
+          ]
         },
         {
           "id": "m3_200",

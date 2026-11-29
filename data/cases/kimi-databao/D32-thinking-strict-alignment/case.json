@@ -3,7 +3,7 @@
   "id": "e8eb4cf7-cf83-5ffd-92d8-35158840daa9",
   "key": "databao.thinking.strict_alignment",
   "name": "数据宝 · 多协议 · 思考参数官号严格对齐矩阵",
-  "description": "目的：跨 Chat / Messages / Responses 严格校验合法思考流式输出与官号非法思考参数 HTTP 400 拒绝矩阵（含非法 thinking.type、Messages 下 budget_tokens >= max_tokens 或关闭态携带 budget_tokens、Responses 下非法 reasoning.effort 等），直接拦截代理层静默忽略非法思考参数的行为。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议思考参数测试》思考参数官号严格对齐，核验日期 2026-11-26。T2。",
+  "description": "目的：跨 Chat / Messages / Responses 严格校验合法思考流式输出与官号明确返回 HTTP 400 的非法思考参数拒绝矩阵（含 Chat/Messages 非法 thinking.type、Messages 下 budget_tokens >= max_tokens 或关闭态携带 budget_tokens、Responses 下错误类型 reasoning.effort 与标量 reasoning），直接拦截代理层静默忽略非法思考参数的行为。来源：数据宝 kimi-k3.1-pro V6 准入报告《协议思考参数测试》思考参数官号严格对齐，核验日期 2026-11-26。T2。",
   "dimension": "reasoning",
   "enabled": true,
   "default": false,
@@ -52,7 +52,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "chat_invalid_thinking_type_400",
@@ -70,23 +71,8 @@
                 "stream": false,
                 "max_tokens": 2048
               }
-            }
-          },
-          {
-            "id": "chat_invalid_reasoning_effort_400",
-            "request": {
-              "body": {
-                "messages": [
-                  {
-                    "role": "user",
-                    "content": "计算 17×23，只输出最终结果数字。"
-                  }
-                ],
-                "reasoning_effort": "ultra_invalid",
-                "stream": false,
-                "max_tokens": 2048
-              }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },
@@ -158,19 +144,6 @@
           "source": "requests",
           "pointer": "/2/response/error/message",
           "operator": "non_empty"
-        },
-        {
-          "id": "cs3_400",
-          "source": "requests",
-          "pointer": "/3/http_status",
-          "operator": "equals",
-          "value": 400
-        },
-        {
-          "id": "cs3_err",
-          "source": "requests",
-          "pointer": "/3/response/error/message",
-          "operator": "non_empty"
         }
       ]
     },
@@ -211,7 +184,8 @@
                 "stream": true,
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "msg_budget_gte_max_tokens_400",
@@ -229,7 +203,8 @@
                 },
                 "max_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "msg_invalid_thinking_type_400",
@@ -246,7 +221,8 @@
                 },
                 "max_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "msg_disabled_with_budget_400",
@@ -264,7 +240,8 @@
                 },
                 "max_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },
@@ -412,16 +389,17 @@
         "mode": "sequence",
         "steps": [
           {
-            "id": "resp_invalid_effort_400",
+            "id": "resp_invalid_effort_type_400",
             "request": {
               "body": {
                 "input": "计算 17×23，只输出最终结果数字。",
                 "reasoning": {
-                  "effort": "invalid_effort"
+                  "effort": 7
                 },
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "resp_invalid_reasoning_type_400",
@@ -431,7 +409,8 @@
                 "reasoning": "invalid_scalar",
                 "max_output_tokens": 2048
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

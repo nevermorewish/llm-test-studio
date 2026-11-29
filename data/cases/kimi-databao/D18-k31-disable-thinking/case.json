@@ -44,7 +44,8 @@
                   "type": "disabled"
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "disabled_scene_2",
@@ -62,7 +63,8 @@
                   "type": "disabled"
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "disabled_scene_3",
@@ -80,7 +82,8 @@
                   "type": "disabled"
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "disabled_scene_4",
@@ -98,7 +101,8 @@
                   "type": "disabled"
                 }
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

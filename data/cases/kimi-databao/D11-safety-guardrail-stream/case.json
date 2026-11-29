@@ -46,7 +46,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "safety_stream_2",
@@ -64,7 +65,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "safety_stream_3",
@@ -82,7 +84,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

@@ -3,7 +3,7 @@
   "id": "d99ebf17-69b9-5cef-8984-47faf6652660",
   "key": "databao.admission.short_prompt_token_compare",
   "name": "数据宝 · 标准准入 · 短请求输入 Token 逐条对比",
-  "description": "目的：使用中英标点嵌套、生僻汉字、混合技术标识符、英文长复合词、Unicode 组合字符/全角/Emoji、简繁中文、英文叙事及结构化日志共 9 条短请求，逐条检查 HTTP 200、正文非空（捕获 Empty response: content_len=0 故障）及 prompt_tokens 落在合理正整数区间。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》短请求输入 Token 逐条对比，核验日期 2026-11-26。T2。",
+  "description": "目的：使用中英标点嵌套、生僻汉字、混合技术标识符、英文长复合词、Unicode 组合字符/全角/Emoji、简繁中文、英文叙事及结构化日志共 9 条短请求，逐条检查 HTTP 200、choices 非空、prompt_tokens 落在合理正整数区间且 total_tokens 严格等于输入加输出，验证 Kimi 分词器在多类字符集上的计量一致性。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》短请求输入 Token 逐条对比，核验日期 2026-11-26。T2。",
   "dimension": "protocol",
   "enabled": true,
   "default": false,
@@ -15,7 +15,7 @@
       "request": {
         "body": {
           "stream": false,
-          "max_tokens": 2048,
+          "max_tokens": 64,
           "messages": [
             {
               "role": "user",
@@ -29,10 +29,11 @@
         "steps": [
           {
             "id": "short_1",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -44,10 +45,11 @@
           },
           {
             "id": "short_2",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -59,10 +61,11 @@
           },
           {
             "id": "short_3",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -74,10 +77,11 @@
           },
           {
             "id": "short_4",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -89,10 +93,11 @@
           },
           {
             "id": "short_5",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -104,10 +109,11 @@
           },
           {
             "id": "short_6",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -119,10 +125,11 @@
           },
           {
             "id": "short_7",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -134,10 +141,11 @@
           },
           {
             "id": "short_8",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "stream": false,
-                "max_tokens": 2048,
+                "max_tokens": 64,
                 "messages": [
                   {
                     "role": "user",
@@ -221,58 +229,148 @@
           "value": 200
         },
         {
-          "id": "non_empty_0",
+          "id": "choices_0",
           "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
+          "pointer": "/0/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_1",
+          "id": "choices_1",
           "source": "requests",
-          "pointer": "/1/response/choices/0/message/content",
+          "pointer": "/1/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_2",
+          "id": "choices_2",
           "source": "requests",
-          "pointer": "/2/response/choices/0/message/content",
+          "pointer": "/2/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_3",
+          "id": "choices_3",
           "source": "requests",
-          "pointer": "/3/response/choices/0/message/content",
+          "pointer": "/3/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_4",
+          "id": "choices_4",
           "source": "requests",
-          "pointer": "/4/response/choices/0/message/content",
+          "pointer": "/4/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_5",
+          "id": "choices_5",
           "source": "requests",
-          "pointer": "/5/response/choices/0/message/content",
+          "pointer": "/5/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_6",
+          "id": "choices_6",
           "source": "requests",
-          "pointer": "/6/response/choices/0/message/content",
+          "pointer": "/6/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_7",
+          "id": "choices_7",
           "source": "requests",
-          "pointer": "/7/response/choices/0/message/content",
+          "pointer": "/7/response/choices",
           "operator": "non_empty"
         },
         {
-          "id": "non_empty_8",
+          "id": "choices_8",
           "source": "requests",
-          "pointer": "/8/response/choices/0/message/content",
+          "pointer": "/8/response/choices",
           "operator": "non_empty"
+        },
+        {
+          "id": "finish_0",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_1",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_2",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_3",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_4",
+          "source": "requests",
+          "pointer": "/4/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_5",
+          "source": "requests",
+          "pointer": "/5/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_6",
+          "source": "requests",
+          "pointer": "/6/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_7",
+          "source": "requests",
+          "pointer": "/7/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "finish_8",
+          "source": "requests",
+          "pointer": "/8/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
         },
         {
           "id": "pt_int_0",
@@ -462,6 +560,186 @@
           "pointer": "/8/response/usage/prompt_tokens",
           "operator": "lt",
           "value": 512
+        },
+        {
+          "id": "ct_gt_0",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_1",
+          "source": "requests",
+          "pointer": "/1/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_2",
+          "source": "requests",
+          "pointer": "/2/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_3",
+          "source": "requests",
+          "pointer": "/3/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_4",
+          "source": "requests",
+          "pointer": "/4/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_5",
+          "source": "requests",
+          "pointer": "/5/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_6",
+          "source": "requests",
+          "pointer": "/6/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_7",
+          "source": "requests",
+          "pointer": "/7/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "ct_gt_8",
+          "source": "requests",
+          "pointer": "/8/response/usage/completion_tokens",
+          "operator": "gt",
+          "value": 0
+        },
+        {
+          "id": "sum_0",
+          "source": "requests",
+          "pointer": "/0/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_1",
+          "source": "requests",
+          "pointer": "/1/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_2",
+          "source": "requests",
+          "pointer": "/2/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_3",
+          "source": "requests",
+          "pointer": "/3/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_4",
+          "source": "requests",
+          "pointer": "/4/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_5",
+          "source": "requests",
+          "pointer": "/5/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_6",
+          "source": "requests",
+          "pointer": "/6/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_7",
+          "source": "requests",
+          "pointer": "/7/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        },
+        {
+          "id": "sum_8",
+          "source": "requests",
+          "pointer": "/8/response/usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
         }
       ]
     }

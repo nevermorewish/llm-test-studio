@@ -56,10 +56,12 @@
         "steps": [
           {
             "id": "read_5m",
+            "delay_ms": 100,
             "reuse_request_from": "initial"
           },
           {
             "id": "write_1h",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "messages": [
@@ -102,6 +104,7 @@
           },
           {
             "id": "read_1h",
+            "delay_ms": 100,
             "reuse_request_from": "write_1h"
           }
         ]
@@ -547,10 +550,12 @@
         "steps": [
           {
             "id": "read_5m",
+            "delay_ms": 100,
             "reuse_request_from": "initial"
           },
           {
             "id": "write_1h",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "system": {
@@ -586,6 +591,7 @@
           },
           {
             "id": "read_1h",
+            "delay_ms": 100,
             "reuse_request_from": "write_1h"
           }
         ]
@@ -998,7 +1004,7 @@
         "body": {
           "input": [
             {
-              "role": "system",
+              "role": "developer",
               "content": {
                 "$generate": "concat",
                 "parts": [
@@ -1039,15 +1045,17 @@
         "steps": [
           {
             "id": "read_5m",
+            "delay_ms": 100,
             "reuse_request_from": "initial"
           },
           {
             "id": "write_1h",
+            "delay_ms": 1,
             "request": {
               "body": {
                 "input": [
                   {
-                    "role": "system",
+                    "role": "developer",
                     "content": {
                       "$generate": "concat",
                       "parts": [
@@ -1086,6 +1094,7 @@
           },
           {
             "id": "read_1h",
+            "delay_ms": 100,
             "reuse_request_from": "write_1h"
           }
         ]

@@ -41,7 +41,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "chat_thinking_disabled",
@@ -58,7 +59,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },
@@ -207,7 +209,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "msg_thinking_disabled",
@@ -224,7 +227,8 @@
                 },
                 "max_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },
@@ -398,7 +402,8 @@
                 },
                 "max_output_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "resp_effort_high",
@@ -410,7 +415,8 @@
                 },
                 "max_output_tokens": 4096
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

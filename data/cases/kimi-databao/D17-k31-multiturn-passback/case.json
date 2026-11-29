@@ -57,7 +57,8 @@
                 "stream": false,
                 "reasoning_effort": "low"
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

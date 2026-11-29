@@ -83,7 +83,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "orphan_tool_rejected",
@@ -102,7 +103,8 @@
                 ],
                 "stream": true
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "identity_check",
@@ -117,7 +119,8 @@
                 "stream": true,
                 "reasoning_effort": "low"
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

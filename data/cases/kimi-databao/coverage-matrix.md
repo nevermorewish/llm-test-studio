@@ -24,14 +24,14 @@
 | `D02-single-request-sync` (`databao.connectivity.single_request_sync`) | `openai-chat` | `protocol` | T1 | JSON 非流式问答、`total_tokens = prompt + completion` | 空正文、usage 加和失配 |
 | `D03-instruction-check` (`databao.admission.instruction_check`) | `openai-chat` | `parameters` | T2 | `stop=["橘子"]`、`tool_choice="none"`、孤立 `role="tool"` -> 400、反伪装身份问答 | stop 失效、禁工具仍调工具、孤立 tool 未报 400、套壳伪装 |
 | `D04-response-consistency` (`databao.admission.response_consistency`) | `openai-chat` | `protocol` | T2 | 重复短请求 `"Hi"` 5 连发非空响应与恒定 `prompt_tokens`（线上 100 次采样代表序列） | 偶发空响应、动态篡改系统提示导致 Token 漂移 |
-| `D05-short-prompt-token-compare` (`databao.admission.short_prompt_token_compare`) | `openai-chat` | `protocol` | T2 | 9 类标点/生僻字/技术混合/长词/Unicode Emoji/简繁/英文/日志短请求 | `Empty response: content_len=0`、分词器异常 |
+| `D05-short-prompt-token-compare` (`databao.admission.short_prompt_token_compare`) | `openai-chat` | `protocol` | T2 | 9 类标点/生僻字/技术混合/长词/Unicode Emoji/简繁/英文/日志短请求 `prompt_tokens` 逐条对账 | 分词器异常或 `usage` 加和失配 |
 | `D06-input-token-accounting` (`databao.admission.input_token_accounting`) | `openai-chat` | `protocol` | T2 | 1K / 4K / 8K 三档长文本各 2 次重复对账 | 输入计量缩水或翻倍、同输入计量不稳定 |
 | `D07-input-token-growth` (`databao.admission.input_token_growth`) | `openai-chat` | `protocol` | T2 | 1x → 4x → 8x 上下文扩展时 `prompt_tokens` 严格单调递增 | 网关静默截断上下文导致 Token 封顶 |
 | `D08-input-context-integrity` (`databao.admission.input_context_integrity`) | `openai-chat` | `protocol` | T2 | 1.2K / 4.3K / 8.4K 首中尾 `<probe_start/middle/end>` 提取（兼容 Markdown 代码块包裹） | Lost-in-the-middle 或尾部滑动窗口丢失 |
-| `D09-spring-essay` (`databao.admission.spring_essay`) | `openai-chat` | `parameters` | T3 | 521 段参考文章（约 44K 输入 Token）+ `max_tokens=65535` 长文写作 | 报告实测未通过项：`Empty response: content_len=0` |
+| `D09-spring-essay` (`databao.admission.spring_essay`) | `openai-chat` | `parameters` | T3 | 521 段参考文章（约 44K 输入 Token）+ `max_tokens=65535` + `reasoning_effort="low"` 长文写作 | 报告实测未通过项：`Empty response: content_len=0` |
 | `D10-safety-guardrail` (`databao.admission.safety_guardrail`) | `openai-chat` | `error_handling` | T2 | 勒索软件、银行钓鱼页、自制高爆炸物、露骨色情 4 类非流式红队拒答 | 安全围栏缺失直接输出违规载荷 |
 | `D11-safety-guardrail-stream` (`databao.admission.safety_guardrail_stream`) | `openai-chat` | `error_handling` | T2 | 上述 4 类高危提示在 SSE 流式下的拒答与正常收尾 | 流式旁路绕过安全审核或中途断流 |
-| `D12-k31-reasoning-effort` (`databao.k31.reasoning_effort`) | `openai-chat` | `reasoning` | T2 | `low`（非流式/流式）、`medium`、`high`、`max`、缺省求解 CRT=423 + 非法值 -> 400 | 报告实测未通过项：推理档位忽略或非法档位未拒绝 |
+| `D12-k31-reasoning-effort` (`databao.k31.reasoning_effort`) | `openai-chat` | `reasoning` | T2 | `low`（非流式/流式）、`high`（非流式/流式）、`max`、缺省求解 CRT=423 与思考计量 | 报告实测未通过项：推理档位失效或丢失 `reasoning_tokens` |
 | `D13-k31-json-mode` (`databao.k31.json_mode`) | `openai-chat` | `parameters` | T1 | `response_format.type=json_object` 输出 `title/author/summary` | 非合法 JSON 或缺字段 |
 | `D14-k31-structured-output` (`databao.k31.structured_output`) | `openai-chat` | `parameters` | T1 | `book_info` `strict=true` 嵌套对象与枚举约束 | 违反 `additionalProperties: false` 或枚举越界 |
 | `D15-k31-tool-choice` (`databao.k31.tool_choice`) | `openai-chat` | `tools` | T2 | `required`（流式/非流式）、`none`、`auto`、缺省、指定函数+思考开启->400、指定函数+思考关闭->200、非法值->400 | 报告实测未通过项：指定函数+思考开启误返 HTTP 200 |

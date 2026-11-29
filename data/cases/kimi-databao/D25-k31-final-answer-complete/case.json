@@ -42,7 +42,8 @@
                 "max_completion_tokens": 8192,
                 "reasoning_effort": "low"
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "sync_rep_3",
@@ -58,7 +59,8 @@
                 "max_completion_tokens": 8192,
                 "reasoning_effort": "low"
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "stream_rep_1",
@@ -77,7 +79,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "stream_rep_2",
@@ -96,7 +99,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "stream_rep_3",
@@ -115,7 +119,8 @@
                   "include_usage": true
                 }
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

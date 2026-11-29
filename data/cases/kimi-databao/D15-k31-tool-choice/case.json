@@ -95,7 +95,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "choice_none",
@@ -136,7 +137,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "choice_auto",
@@ -177,7 +179,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "choice_omitted",
@@ -217,7 +220,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "named_with_thinking_enabled_400",
@@ -265,7 +269,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "named_with_thinking_disabled_200",
@@ -313,7 +318,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           },
           {
             "id": "invalid_tool_choice_400",
@@ -353,7 +359,8 @@
                   }
                 ]
               }
-            }
+            },
+            "delay_ms": 1
           }
         ]
       },

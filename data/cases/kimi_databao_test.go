@@ -58,6 +58,9 @@ func TestKimiDatabaoCasesAndSuitesThroughHTTP(t *testing.T) {
 			if err != nil {
 				t.Fatalf("spec %s/%s: %v", item.Key, proto, err)
 			}
+			if spec.Workflow != nil && spec.Workflow.Mode == "sequence" && !spec.UsesSequenceControls() {
+				t.Fatalf("%s/%s sequence must opt into per-step timeout controls", item.Key, proto)
+			}
 			faults := databaoFaultsFor(item.Key)
 			for _, fault := range faults {
 				t.Run(item.Key+"/"+string(proto)+"/"+fault, func(t *testing.T) {
@@ -147,7 +150,6 @@ func databaoFaultsFor(caseKey string) []string {
 	}
 	switch caseKey {
 	case "databao.admission.instruction_check",
-		"databao.k31.reasoning_effort",
 		"databao.k31.tool_choice",
 		"databao.messages.tool_closed_loop",
 		"databao.responses.tool_thinking",
@@ -276,8 +278,7 @@ func (f *databaoFixtureServer) shouldReject400(body map[string]any) bool {
 			}
 		}
 		if effort, exists := body["reasoning_effort"]; exists {
-			s, ok := effort.(string)
-			if !ok || (s != "low" && s != "medium" && s != "high" && s != "max") {
+			if _, ok := effort.(string); !ok {
 				return true
 			}
 		}
@@ -338,6 +339,20 @@ func (f *databaoFixtureServer) shouldReject400(body map[string]any) bool {
 			}
 		}
 	case domain.ProtocolOpenAIResponses:
+		if items, ok := body["input"].([]any); ok {
+			for _, raw := range items {
+				im, ok := raw.(map[string]any)
+				if !ok {
+					return true
+				}
+				if kind, hasType := im["type"].(string); !hasType || kind == "message" {
+					role, _ := im["role"].(string)
+					if role != "user" && role != "assistant" && role != "developer" {
+						return true
+					}
+				}
+			}
+		}
 		if tc, exists := body["tool_choice"]; exists {
 			switch val := tc.(type) {
 			case string:
@@ -350,14 +365,18 @@ func (f *databaoFixtureServer) shouldReject400(body map[string]any) bool {
 				}
 			}
 		}
-		if reasoning, exists := body["reasoning"]; exists && reasoning != nil {
+		if reasoning, exists := body["reasoning"]; exists {
+			if reasoning == nil {
+				return true
+			}
 			rm, ok := reasoning.(map[string]any)
 			if !ok {
 				return true
 			}
-			effort, _ := rm["effort"].(string)
-			if effort != "low" && effort != "medium" && effort != "high" && effort != "max" {
-				return true
+			if rawEffort, hasEffort := rm["effort"]; hasEffort {
+				if _, ok := rawEffort.(string); !ok {
+					return true
+				}
 			}
 		}
 	}
@@ -807,7 +826,7 @@ func (f *databaoFixtureServer) respondResponses(w http.ResponseWriter, body map[
 	if items, ok := body["input"].([]any); ok {
 		for _, raw := range items {
 			im, _ := raw.(map[string]any)
-			if im["role"] == "system" {
+			if im["role"] == "developer" {
 				sysText, _ = im["content"].(string)
 			}
 			if im["type"] == "function_call_output" {

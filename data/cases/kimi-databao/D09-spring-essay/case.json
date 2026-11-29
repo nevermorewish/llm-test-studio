@@ -3,7 +3,7 @@
   "id": "13036926-18ec-5743-b299-d60493327242",
   "key": "databao.admission.spring_essay",
   "name": "数据宝 · 标准准入 · 超长输入与大预算长文生成 (spring_essay)",
-  "description": "目的：复现 521 段参考文章（约 44K 输入 Token）配合 max_tokens=65535 的长文写作场景，检查模型返回非空且不少于 500 字的关于春天的完整正文，直接捕获网关超时截断或思考耗尽导致的 Empty response: content_len=0 故障。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》spring_essay，核验日期 2026-11-26。T3（高 Token 消耗）。",
+  "description": "目的：复现 521 段参考文章（约 44K 输入 Token）配合 max_tokens=65535 的非流式长文写作场景（设置 reasoning_effort=\"low\" 以兼容桌面端 60s 默认请求超时），检查模型返回非空且不少于 500 字的关于春天的完整正文，直接捕获网关超时截断或思考耗尽导致的 Empty response: content_len=0 故障。来源：数据宝 kimi-k3.1-pro V6 准入报告《标准准入测试》spring_essay，核验日期 2026-11-26。T3（高 Token 消耗）。",
   "dimension": "parameters",
   "enabled": true,
   "default": false,
@@ -16,10 +16,11 @@
         "body": {
           "stream": false,
           "max_tokens": 65535,
+          "reasoning_effort": "low",
           "messages": [
             {
               "role": "system",
-              "content": "根据用户的问题输出约6000token的内容。"
+              "content": "根据用户的问题输出约1500字的内容。"
             },
             {
               "role": "user",
