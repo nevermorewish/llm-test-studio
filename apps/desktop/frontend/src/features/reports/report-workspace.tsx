@@ -1,6 +1,6 @@
 import { formatPerformanceInteger } from "@/features/reports/performance-format"
 import { desktopLocale, translateDesktop as tx } from "@/i18n/runtime"
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, lazy, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import ArrowLeftIcon from "lucide-react/dist/esm/icons/arrow-left.mjs"
 import ChevronRightIcon from "lucide-react/dist/esm/icons/chevron-right.mjs"
 import { Collapsible } from "radix-ui"
@@ -40,8 +40,10 @@ import { EMPTY_COMPARISONS, type ComparisonSnapshot } from "@/features/compariso
 import { useComparisonReport } from "./use-comparison-report"
 import { MAX_COMPARISON_REPORTS, type CompareReports } from "./report-comparison-data"
 import { ReportComparisonView } from "./report-comparison-view"
+import type { ReadCaseMatrix } from "./case-matrix-data"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
 import { ReportExportControls } from "./report-export-controls"
+import { HTMLRequestEvidence } from "./html-request-evidence"
 import { channelVerdict, comparisonTargetLabel, reportFilterValues, reportListItems } from "./report-list-items"
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
@@ -64,17 +66,22 @@ const ReportSectionVisibility = createContext<{
   setExpanded: (id: string, open: boolean) => void
 }>({ expanded: new Set(), setExpanded: () => {} })
 const ReportExportMode = createContext(false)
+const CaseMatrixWorkspace = lazy(() => import("./case-matrix-workspace").then(module => ({ default: module.CaseMatrixWorkspace })))
 const EMPTY_BENCHMARK_CLIENT = {}
 const EMPTY_FILTERS = { kind: "all", status: "all", model: "all", channel: "all", definition: "all" }
 
-export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
-  recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports, onRerunComparison, commandPending = false }: {
+export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPTY_COMPARISONS, comparisonControl, preferredReportID, reportOpenSequence = 0, getDetail, exportReport, saveReportExport, copyReportPNG, renderRunShortcuts, exportVisualReport = createVisualReportExport,
+  recycleClient, onHistoryChanged, historyChanges = [], benchmarkClient = EMPTY_BENCHMARK_CLIENT, compareReports,
+  getCaseMatrix, archiveRevision, onRerunComparison, commandPending = false }: {
   onRerunComparison?: (command: import("@/features/comparisons/data").StartComparisonCommand) => Promise<void>
   commandPending?: boolean
   compareReports?: CompareReports
+  getCaseMatrix?: ReadCaseMatrix
+  archiveRevision?: unknown
   benchmarkClient?: Partial<BenchmarkClient>
   comparisonControl?: ReactNode
   snapshot: ReportSnapshot
+  reportListStatus?: ReactNode
   comparisons?: ComparisonSnapshot
   preferredReportID?: string
   reportOpenSequence?: number
@@ -89,7 +96,8 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   historyChanges?: HistoryVisibilityChange[]
 }) {
   const { t, i18n } = useTranslation("reports")
-  const benchmarks = useBenchmarks(benchmarkClient)
+  const [matrixOpen, setMatrixOpen] = useState(false)
+  const benchmarks = useBenchmarks(benchmarkClient, !matrixOpen && !reportListStatus)
   const receiveBenchmarks = benchmarks.receive
   const [localHistoryChanges, setLocalHistoryChanges] = useState<HistoryVisibilityChange[]>([])
   const hidden = useMemo(() => historyVisibility([...localHistoryChanges, ...historyChanges]), [localHistoryChanges, historyChanges])
@@ -97,6 +105,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   const visibleComparisons = useMemo(() => comparisons.comparisons.filter(comparison => !hidden.comparisons.has(comparison.id)), [comparisons.comparisons, hidden])
   const [selectedID, setSelectedID] = useState(preferredReportID ?? "")
   const [viewingReportID, setViewingReportID] = useState(preferredReportID ?? "")
+  const matrixTrigger = useRef<HTMLButtonElement>(null)
   const [checkedReportIDs, setCheckedReportIDs] = useState<string[]>([])
   const [comparingReportIDs, setComparingReportIDs] = useState<string[]>([])
   const compareTrigger = useRef<HTMLButtonElement>(null)
@@ -109,6 +118,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
   if (lastReportRequest !== reportRequest) {
     setLastReportRequest(reportRequest)
     if (preferredReportID) {
+      setMatrixOpen(false)
       setSelectedID(preferredReportID)
       setViewingReportID(preferredReportID)
       setComparingReportIDs([])
@@ -283,6 +293,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
       } else {
         const reportDetail = detail ?? await loadDetail(selected.id)
         const element = await mountExportDocument(selected, reportDetail)
+        await fitExportCaseTables(element)
         const exported = await exportVisualReport(element, copying ? "png" : operation, selected.id)
         if (copying) {
           await copyReportPNGToClipboard(exported.blob, copyReportPNG)
@@ -303,6 +314,20 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
     }
   }
 
+  if (matrixOpen && getCaseMatrix) return <ReportSectionVisibility value={sectionVisibility}>
+    <CaseMatrixWorkspace read={getCaseMatrix} getDetail={getDetail} archiveRevision={archiveRevision}
+      onBack={() => { setMatrixOpen(false); requestAnimationFrame(() => matrixTrigger.current?.focus()) }}
+      renderReport={detail => <ReportContent detail={detail} error="" />} />
+  </ReportSectionVisibility>
+
+  const matrixAction = getCaseMatrix ? <Button size="sm" variant="secondary" ref={matrixTrigger} onClick={() => setMatrixOpen(true)}>{t("matrix.title")}</Button> : null
+  if (reportListStatus) return <ReportSectionVisibility value={sectionVisibility}>
+    <PageFrame title={t("title")} description={t("description")}
+      actions={<div className="flex items-center gap-2">{matrixAction}</div>}>
+      {reportListStatus}
+    </PageFrame>
+  </ReportSectionVisibility>
+
   return <ReportSectionVisibility value={sectionVisibility}>
     <PageFrame
       title={t(isComparing ? protocolBatchSelected ? "protocolComparison.title" : "compare.title" : isViewingReport ? "detailTitle" : "title")}
@@ -311,6 +336,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
         {isViewingReport && !isComparing && selected && compareReports ? <Button variant="secondary" size="sm" onClick={() => { setCheckedReportIDs(current => [...new Set([selected.id, ...current])].slice(0, MAX_COMPARISON_REPORTS)); setViewingReportID("") }}><GitCompareArrowsIcon />{t("compare.add")}</Button> : null}
         <TooltipProvider><Tooltip><TooltipTrigger asChild><Button variant="outline" size="icon-sm" aria-label={t("back")} onClick={() => { setViewingReportID(""); setComparingReportIDs([]); requestAnimationFrame(() => compareTrigger.current?.focus()) }}><ArrowLeftIcon aria-hidden="true" /></Button></TooltipTrigger><TooltipContent>{t("back")}</TooltipContent></Tooltip></TooltipProvider></div> : (
         <div className="flex items-center gap-2">
+          {matrixAction}
           {comparisonControl}{benchmarks.next ? <Button size="sm" variant="ghost" disabled={benchmarks.pending} onClick={() => void benchmarks.loadMore()}>{t("benchmarks:more")}</Button> : null}
           <CatalogSearch search={search} label={t("search.label")} placeholder={t("search.placeholder")} totalLabel={hasFilters ? t("filters.shown", { count: search.matches, total: items.length }) : t("count", { count: items.length })} />
           {compareReports ? <TooltipProvider>
@@ -432,6 +458,7 @@ export function ReportWorkspace({ snapshot, comparisons = EMPTY_COMPARISONS, com
         report={exportDocument.report}
         detail={exportDocument.detail}
         watermark={exportDocument.watermark}
+        includeRequestEvidence={exporting === "html"}
       />
     ) : null}
   </ReportSectionVisibility>
@@ -593,7 +620,7 @@ function SuiteReportSection({
         <summary className="cursor-pointer rounded-sm text-[11px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">{t("inspector.coreMetrics")}</summary>
         <div className="grid gap-3 pt-2 md:grid-cols-2"><SuiteMetricSummary title={t("inspector.coreMetrics")} metrics={suite.metrics} /><SuiteMetricSummary title="SLA" metrics={suite.sla} /></div>
       </details> : null}
-      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> : <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest} paginate={paginate} />}
+      {suite.performance ? <QuickPerformanceBody detail={{schema_version:1,source:"quick_performance",performance:suite.performance}} overview={performanceOverview} timeSliceID={timeSliceID} includeRequestAnalysis /> : <EntryCaseTable entry={suite} selectedCaseID={selectedCaseID} caseNavigationRequest={caseNavigationRequest} paginate={paginate} exportLayout={exporting} />}
       </Collapsible.Content>
     </section>
     </Collapsible.Root>
@@ -763,16 +790,32 @@ function QuickPerformanceBody({ detail, overview = detail.performance_overviews?
   </section>
 }
 
-function ReportExportSurface({ ref, report, detail, watermark }: {
+async function fitExportCaseTables(element: HTMLElement) {
+  const tables = element.querySelectorAll<HTMLTableElement>("[data-report-export-case-table]")
+  if (!tables.length) return
+
+  await document.fonts?.ready
+  const initialWidth = element.getBoundingClientRect().width
+  let extraWidth = 0
+  for (const table of tables) {
+    const availableWidth = table.parentElement!.getBoundingClientRect().width
+    extraWidth = Math.max(extraWidth, table.getBoundingClientRect().width - availableWidth)
+  }
+  if (extraWidth > 0) element.style.width = `${Math.ceil(initialWidth + extraWidth)}px`
+}
+
+function ReportExportSurface({ ref, report, detail, watermark, includeRequestEvidence }: {
   ref: React.Ref<HTMLElement>
   report: ReportSummary
   detail: ReportDetail
   watermark: string
+  includeRequestEvidence: boolean
 }) {
   const { t, i18n } = useTranslation("reports")
   const label = watermark.trim() || "rhzs"
-  return <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[1200px]">
-    <article ref={ref} data-report-export-document className="relative w-[1200px] overflow-hidden bg-background text-foreground">
+  const hasCaseTables = detail.source === "run" && detail.entries.some(entry => !entry.performance)
+  return <div aria-hidden="true" className="pointer-events-none fixed top-0 right-full z-[-1] w-max">
+    <article ref={ref} data-report-export-document className={`relative overflow-hidden bg-background text-foreground ${hasCaseTables ? "w-[960px]" : "w-[1200px]"}`}>
       <header className="px-4 py-3">
         <h1 className="text-lg font-semibold tracking-tight">{t("detailTitle")}</h1>
         <p className="mt-1 text-[11px] text-muted-foreground">{t("detailDescription", { name: displayReportVerdict(report, t) })}</p>
@@ -783,7 +826,8 @@ function ReportExportSurface({ ref, report, detail, watermark }: {
           {detail.source === "quick_performance" ? <QuickPerformanceBody detail={detail} showExecutionOrigin /> : <RunReportBody detail={detail} summary={report} paginate={false} />}
         </div>
       </ReportExportMode>
-      <div className="absolute inset-0 z-10 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
+      {includeRequestEvidence ? <HTMLRequestEvidence reports={[detail]} /> : null}
+      <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-2 content-around overflow-hidden" data-report-watermark>
         {Array.from({ length: 8 }, (_, index) => <span key={index} className="-rotate-12 text-center text-4xl font-semibold text-muted-foreground/15">{label}</span>)}
       </div>
     </article>
@@ -1046,9 +1090,10 @@ function displayReportPlan(report: ReportSummary, t: (key: string) => string): s
 
 function ComparisonPlanItems({ reportID, getDetail }: { reportID?: string; getDetail: (id: string) => Promise<ReportDetail> }) {
   const { t } = useTranslation("reports")
+  const [expanded, setExpanded] = useState(false)
   const [state, setState] = useState<{ id: string; names: string[]; failed?: boolean }>({ id: "", names: [] })
   useEffect(() => {
-    if (!reportID) return
+    if (!expanded || !reportID || state.id === reportID) return
     let active = true
     void Promise.resolve().then(() => getDetail(reportID)).then(detail => {
       if (active) setState({ id: reportID, names: detail.source === "run" && detail.report.id === reportID ? detail.entries.map(entry => entry.name) : [] })
@@ -1056,9 +1101,13 @@ function ComparisonPlanItems({ reportID, getDetail }: { reportID?: string; getDe
       if (active) setState({ id: reportID, names: [], failed: true })
     })
     return () => { active = false }
-  }, [reportID, getDetail])
+  }, [expanded, reportID, getDetail, state.id])
   if (!reportID) return <span className="text-muted-foreground">—</span>
-  if (state.id !== reportID) return <Spinner className="size-3" aria-label={t("detailLoading")} />
-  if (state.failed) return <span className="text-muted-foreground" title={t("compare.error")}>—</span>
-  return <div className="space-y-0.5 [overflow-wrap:anywhere]">{state.names.length ? state.names.map((name, index) => <div key={index}>{name}</div>) : "—"}</div>
+  return <details onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary className="cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{t("comparison.planItems")}</summary>
+    {expanded ? state.id !== reportID ? <Spinner className="mt-1 size-3" aria-label={t("detailLoading")} /> :
+      state.failed ? <div role="alert" className="text-destructive">{t("detailError")} <Button size="xs" variant="ghost"
+        onClick={() => setState({ id: "", names: [] })}>{t("comparison.retry")}</Button></div> :
+        <div className="mt-1 space-y-0.5 [overflow-wrap:anywhere]">{state.names.length ? state.names.map((name, index) => <div key={index}>{name}</div>) : "—"}</div> : null}
+  </details>
 }

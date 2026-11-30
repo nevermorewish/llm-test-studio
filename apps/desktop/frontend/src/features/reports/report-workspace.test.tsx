@@ -1,17 +1,62 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { Buffer } from "node:buffer"
 import { I18nextProvider } from "react-i18next"
 import { describe, expect, it, vi } from "vitest"
 
 import { createAppI18n } from "@/i18n/i18n"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReportWorkspace } from "./report-workspace"
-import { parseReportDetail, type ReportDetail, type ReportSnapshot } from "./data"
+import { parseReportDetail, type ReportDetail, type ReportResult, type ReportSnapshot } from "./data"
 import type { QuickPerformanceSLOAssessment } from "@/features/quick-test/data"
+import type { JSONValue } from "@/features/protocols/types"
 import { protocolReportFixture, protocolReportSnapshot, reportID } from "@/test/protocol-report-fixture"
 import { performanceOverviewFixture } from "@/test/performance-overview-fixture"
 
 describe("ReportWorkspace", () => {
+  it("includes complete archived payloads and ordered stream events in the standalone HTML", async () => {
+    const user = userEvent.setup()
+    const source = protocolReportFixture()
+    const content = "中文".repeat(9_000) + "<strong data-payload-marker>末尾</strong>"
+    const events = [{ delta: "第一段" }, { delta: "第二段" }]
+    const exchanges: (NonNullable<ReportResult["observation"]>["exchanges"][number] & { events?: JSONValue[] })[] = [
+      { step: "initial", method: "POST", path: "/v1/chat/completions", elapsed_ms: 30, http_status: 400,
+        request_body: { content }, response: { error: { message: "invalid parameter" } } },
+      { step: "retry", method: "POST", path: "/v1/chat/completions", elapsed_ms: 31, http_status: 200,
+        request_body: { stream: true }, response: { text: "第一段第二段" }, events },
+    ]
+    source.request_results[0].observation!.exchanges = exchanges
+    const unassigned = { ...source.request_results[0], id: reportID(19), request_id: "unassigned-request", entry_id: undefined,
+      case_id: undefined, observation: undefined }
+    source.request_results.push(unassigned)
+    source.unassigned_request_results.push(unassigned)
+    const detail = parseReportDetail(source)
+    const saveReportExport = vi.fn(async (_filename: string, _mediaType: string, _data: string) => true)
+    render(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportWorkspace
+      snapshot={protocolReportSnapshot(source)} preferredReportID={source.report.id} getDetail={async () => detail}
+      exportReport={vi.fn()} saveReportExport={saveReportExport} copyReportPNG={vi.fn()}
+    /></I18nextProvider>, { wrapper: TooltipProvider })
+
+    await user.click(await screen.findByRole("button", { name: "HTML" }))
+    await waitFor(() => expect(saveReportExport).toHaveBeenCalledOnce())
+    const [filename, mediaType, data] = saveReportExport.mock.calls[0]
+    expect(filename).toBe(`llm-test-studio-report-${source.report.id}.html`)
+    expect(mediaType).toBe("text/html; charset=utf-8")
+    const html = new DOMParser().parseFromString(Buffer.from(data, "base64").toString("utf8"), "text/html")
+    const evidence = html.querySelector("[data-report-request-evidence]")
+    expect(evidence?.textContent).toContain("Reject invalid parameter · opaque-request-id")
+    expect(evidence?.textContent).toContain("initial · POST /v1/chat/completions · HTTP 400")
+    expect(evidence?.textContent).toContain("retry · POST /v1/chat/completions · HTTP 200")
+    expect(evidence?.textContent).toContain("未归属的请求 · unassigned-request")
+    expect(evidence?.textContent).toContain("响应体 · 未记录")
+    expect(evidence?.querySelectorAll("details[open]")).toHaveLength(0)
+    expect(evidence?.querySelector("[data-payload-marker]")).toBeNull()
+    expect(Array.from(evidence!.querySelectorAll("pre"), block => JSON.parse(block.textContent!))).toEqual([
+      exchanges[0].request_body, exchanges[0].response, exchanges[1].request_body, exchanges[1].response, events,
+    ])
+    expect(JSON.stringify(detail)).not.toContain('"events"')
+  })
+
   it("combines report filters with search, keeps checked reports and resets an empty result", async () => {
     const user = userEvent.setup()
     const detail = protocolReportFixture()
@@ -135,7 +180,7 @@ describe("ReportWorkspace", () => {
     view.rerender(<ReportWorkspace {...props} historyChanges={[{ entry, action: "recycle" }, { entry: { ...entry, removed_at: "" }, action: "restore" }]} />)
     expect(screen.getByRole("table", { name: "测试报告目录" })).toBeVisible()
   })
-  it.each(["HTML", "PNG", "PDF", "复制 PNG"])("includes the frozen generated time and timezone in %s exports", async format => {
+  it.each(["HTML", "PNG", "PDF", "复制 PNG"])("keeps the frozen time and fits the case name in %s exports", async format => {
     const user = userEvent.setup()
     const detail = protocolReportFixture()
     const snapshot = protocolReportSnapshot(detail)
@@ -146,6 +191,12 @@ describe("ReportWorkspace", () => {
       expect(timestamp.textContent).toMatch(/GMT|UTC/)
       expect(timestamp.parentElement).toHaveTextContent("生成时间")
       expect(element).toHaveTextContent("失败用例0")
+      expect(element.style.width).toBe("1260px")
+      const table = element.querySelector("[data-report-export-case-table]")!
+      expect(table).toHaveClass("table-auto")
+      const name = table.querySelector("tbody tr button")!
+      expect(name).toHaveClass("whitespace-nowrap", "w-max")
+      expect(name).toHaveTextContent(detail.entries[0].cases[0].name)
       return { filename: "report.png", mediaType: "image/png", blob: new Blob(["png"]) }
     })
     render(<I18nextProvider i18n={createAppI18n("zh-CN")}><ReportWorkspace
@@ -153,9 +204,19 @@ describe("ReportWorkspace", () => {
       exportReport={vi.fn()} saveReportExport={vi.fn(async () => true)} copyReportPNG={vi.fn(async () => undefined)}
       exportVisualReport={visualExport}
     /></I18nextProvider>)
-    await user.click(screen.getByRole("button", { name: format }))
-    await waitFor(() => expect(visualExport).toHaveBeenCalledOnce())
-    await waitFor(() => expect(document.querySelector("[data-report-export-document]")).toBeNull())
+    const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-report-export-document")) return new DOMRect(0, 0, 960, 0)
+      if (this.hasAttribute("data-report-export-case-table")) return new DOMRect(0, 0, 1228, 0)
+      if (this.querySelector(":scope > [data-report-export-case-table]")) return new DOMRect(0, 0, 928, 0)
+      return new DOMRect()
+    })
+    try {
+      await user.click(screen.getByRole("button", { name: format }))
+      await waitFor(() => expect(visualExport).toHaveBeenCalledOnce())
+      await waitFor(() => expect(document.querySelector("[data-report-export-document]")).toBeNull())
+    } finally {
+      measure.mockRestore()
+    }
   })
 
   it("highlights authoritative failure and review counts without recalculating the archived conclusion", async () => {
